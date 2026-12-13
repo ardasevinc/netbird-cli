@@ -1,346 +1,200 @@
 # nb
 
-Account updates are always treated as blocking `impact.account_change` changes and require exact account preimage and read-back confirmation.
-Account deletion is always treated as a blocking `impact.account_delete` change and requires exact account preimage and absence confirmation.
-Posture-check creation is always treated as a blocking `impact.posture_check_create` change and requires collection preimage and read-back confirmation.
-Posture-check updates are always treated as blocking `impact.posture_check_change` changes and require exact preimage and read-back confirmation.
-Posture-check deletion is always treated as a blocking `impact.posture_check_delete` change and requires exact preimage and absence confirmation.
-Ingress-peer creation is always treated as a blocking `impact.ingress_peer_create` change and requires collection preimage and read-back confirmation.
-Ingress-peer updates are always treated as blocking `impact.ingress_peer_change` changes and require exact preimage and read-back confirmation.
-Ingress-peer deletion is always treated as a blocking `impact.ingress_peer_delete` change and requires exact preimage and absence confirmation.
-Peer ingress-port allocation creation, updates, and deletion are capability-gated, blocking, and require peer-scoped exact preimage plus read-back or absence confirmation because they can expose or remove external service mappings.
-EDR compliance bypass and revoke are capability-gated, blocking security-control mutations; bypass grants immediate peer access outside normal compliance gating and requires exact collection proof.
-Agent-network settings updates are capability-gated, blocking `impact.agent_network_settings_change` changes and require exact preimage and read-back confirmation.
-Agent-network settings creation is capability-gated, blocking `impact.agent_network_settings_create` changes and requires exact preimage and read-back confirmation.
-Agent-network settings deletion is capability-gated, blocking `impact.agent_network_settings_delete` changes and requires exact preimage and absence confirmation.
-Agent-network budget-rule mutations are capability-gated, blocking, and require exact preimage plus read-back or absence confirmation.
-Agent-network guardrail mutations are capability-gated, blocking, and require exact preimage plus read-back or absence confirmation.
-Agent-network policy mutations are capability-gated, blocking, and require exact preimage plus read-back or absence confirmation.
-Agent-network provider mutations are capability-gated, blocking, and require exact preimage plus read-back or absence confirmation. Provider API keys never persist in stages; use an external `api_key_ref` for one-time resolution at apply.
-User create/update/delete and approval/rejection mutations are capability-gated, blocking, and require exact preimage plus read-back or absence confirmation.
-Personal access token deletion is capability-gated, blocking, and requires exact token preimage plus absence confirmation; token values are never represented by the owned metadata model.
-Personal access token creation is capability-gated and blocking; the token value is returned once in the successful apply result and is omitted from stages, receipts, logs, and errors.
-Setup-key updates and deletion are capability-gated and blocking, with enrollment-impact evidence, exact preimage verification, and read-back or absence confirmation; setup-key creation remains one-time-secret gated.
+`nb` is a command-line tool for managing a [NetBird](https://netbird.io) network:
+peers, groups, access policies, routes, networks, DNS, users and setup keys.
+It is built so that an AI agent can run it safely: every change is planned
+first, checked against the live state, and confirmed by reading it back.
 
-Temporary-access peer creation is capability-gated and blocking, with scoped-access impact evidence, exact target-peer preimage verification, and response-based proof because the ephemeral peer has no durable read-back surface.
+`nb` is not affiliated with NetBird GmbH.
 
-Event-streaming integration create, update, and delete are capability-gated and blocking. Plans carry only `config_ref`; resolved receiver configuration exists in memory for dispatch, while masked server metadata is used for read-back.
+## Why it exists
 
-Identity-provider create, update, and delete are capability-gated and blocking. Plans carry only `client_secret_ref`; the client secret is resolved in memory for dispatch and never persisted.
+NetBird's own `netbird` command runs the client on one machine: `netbird up`,
+`netbird status`. Managing the network itself (who is in which group, which
+policy lets what through) happens in the dashboard or the REST API. `nb` puts
+that management API on the command line, with:
 
-Reverse-proxy token creation and revocation are capability-gated and blocking. Creation returns the clear proxy token once, while revocation proves the token is absent from the server collection.
-Custom reverse-proxy domain creation and deletion are capability-gated and blocking, with public-DNS and ingress-exposure impact evidence; deletion proves absence from the domain collection.
-Reverse-proxy service creation, updates, deletion, and account-cluster deletion are capability-gated and blocking because they change public ingress infrastructure. Service auth is supplied through an external `auth_ref` and resolved only in memory at dispatch.
-Authenticated invite create, delete, and regenerate mutations are capability-gated and blocking; invite tokens are returned once only and never persisted in stages, receipts, logs, or errors.
-Password changes are capability-gated and blocking; staged requests carry only external `old_password_ref` and `new_password_ref` values, resolved in memory immediately before dispatch.
-Resending a user invitation is capability-gated and blocking; the empty API response is proven by exact user preimage validation and unchanged user metadata read-back, with no token persisted or emitted.
-Public invite acceptance is also staged and blocking; `invite_token_ref` and `password_ref` are resolved only for the unauthenticated acceptance request, with endpoint success as the effect proof because accepted invites no longer have pending metadata to read back.
-Setup-key creation returns the clear key once in the successful apply result and omits it from stages, receipts, logs, and errors.
-`nb` is an unofficial, agent-first management CLI for NetBird. It complements
-NetBird's peer-oriented official CLI with bounded inspection, explainable
-analysis, staged consequential changes, and durable evidence.
+- **planned changes.** Nothing is changed by accident. You (or an agent)
+  write a plan, review its impact, and apply it. If someone changed the
+  resource in the meantime, nothing is sent.
+- **explanations.** `nb analyze access <peer>` shows which peers a peer can
+  reach and be reached by, per policy, port and direction.
+- **stable JSON.** `--json` on every command, versioned schemas, and exit
+  codes that say whether a change happened.
 
-The project is in active v1 implementation. The intended public contract is
-documented in the companion project handoff and will become executable as the
-vertical slices land.
+It works with self-hosted NetBird and NetBird Cloud. It is tested against
+self-hosted NetBird 0.77 through 0.85.
 
-## Current command spine
+## Install
+
+Homebrew (macOS and Linux):
 
 ```sh
-go run ./cmd/nb version
-go run ./cmd/nb version --jsonl
-go run ./cmd/nb schema list
-go run ./cmd/nb skills list
-go run ./cmd/nb coverage
-go run ./cmd/nb api get get.api.reverse_proxies.services --json
-go run ./cmd/nb groups list --json
-go run ./cmd/nb groups get <group-id> --json
-go run ./cmd/nb accounts list --json
-go run ./cmd/nb users list --json
-go run ./cmd/nb users invites --json
-go run ./cmd/nb routes list --json
-go run ./cmd/nb networks list --json
-go run ./cmd/nb networks resources list <network-id> --json
-go run ./cmd/nb networks routers list <network-id> --json
-go run ./cmd/nb networks routers list-all --json
-go run ./cmd/nb ingress list --json
-go run ./cmd/nb ingress-ports list <peer-id> --json
-go run ./cmd/nb dns nameservers list --json
-go run ./cmd/nb dns settings --json
-go run ./cmd/nb dns zones list --json
-go run ./cmd/nb dns zones records list <zone-id> --json
-go run ./cmd/nb identity-providers list --json
-go run ./cmd/nb posture-checks list --json
-go run ./cmd/nb events --json
-go run ./cmd/nb events network-traffic --page 1 --page-size 100 --json
-go run ./cmd/nb events proxy --page 1 --page-size 50 --json
-go run ./cmd/nb setup-keys list --json
-go run ./cmd/nb setup bootstrap --url https://netbird.example --email admin@example.com --name Admin --password-ref env:NB_BOOTSTRAP_PASSWORD --create-pat --pat-expire-in 30 --json
-go run ./cmd/nb locations countries --json
-go run ./cmd/nb users tokens list <user-id> --json
-go run ./cmd/nb peers list --json
-go run ./cmd/nb peers get <peer-id> --json
-go run ./cmd/nb peers network-map <peer-id> --json
-go run ./cmd/nb analyze access <peer-id> --json
-go run ./cmd/nb policies list --json
-go run ./cmd/nb policies get <policy-id> --json
-go run ./cmd/nb stage preimage groups.list
-go run ./cmd/nb stage create --from-json
-go run ./cmd/nb apply <stage-id>@<revision>
+brew install ardasevinc/tap/nb
 ```
 
-Use `--json` explicitly for machine consumption. Core commands never silently
-switch output modes based on whether stdout is a TTY.
-
-Mutation stages must carry the exact upstream preimage. Use
-`nb stage preimage <read-operation-id> [path-value ...]` to capture the raw
-payload required by a stage. Normalized `nb/v1` inventory results are for
-inspection only and are rejected when supplied as `before`.
-
-## Configuration
-
-Profiles live in TOML at `NB_CONFIG`, then `$XDG_CONFIG_HOME/nb/config.toml`, or
-`~/.config/nb/config.toml`. A profile binds the server URL, account scope,
-server identity, TLS policy, and an external credential reference:
-
-```toml
-[profiles.production]
-url = "https://netbird.example.com"
-account_id = "account-123"
-server_identity = "https://netbird.example.com"
-credential_ref = "env:NETBIRD_PROD_TOKEN"
-timeout = "30s"
-read_only = true
-```
-
-Path and profile selectors use this precedence:
-
-- config path: `--config` > `NB_CONFIG` > XDG/default
-- state path: `--state` > `NB_STATE` > `XDG_STATE_HOME`/default
-- profile name: `--profile` > `NB_PROFILE` > `default`
-- request timeout: `--timeout` > `NB_TIMEOUT` > profile `timeout` > `20s`
-- diagnostic level: `--log-level` > `NB_LOG_LEVEL` > `error`
-
-Connection identity remains profile-bound. `NB_URL`, `NB_ACCOUNT_ID`,
-`NB_SERVER_IDENTITY`, and `NB_CREDENTIAL_REF` are intentionally unsupported,
-so an ambient environment cannot silently retarget an apply. Credential values
-resolve only through the selected profile's `env:` or `file:` reference.
-
-Set `read_only = true` on a profile to allow reads, analysis, and stage creation
-while refusing `apply` before credential resolution or network dispatch.
-
-The request timeout must be between `1s` and `5m`. Use `--log-level debug` to
-write request method, path, status, and duration to stderr. `nb` does not write
-authorization headers or request bodies to diagnostics.
-
-`setup bootstrap` is the one-shot first-run boundary for an instance reporting
-`setup_required=true`. It performs an unauthenticated guard request before the
-POST, resolves the password only from an external `env:` or `file:` reference,
-and never writes credentials to config, stages, or the mutation ledger. A
-requested personal access token is returned once in the success result. If the
-POST may have been dispatched but its outcome is unknown, the command exits
-uncertain and refuses an automatic retry.
-
-Use `--jsonl` for a bounded stream: each line is an independent
-`nb/v1/stream-event` record, and successful finite commands end with exactly
-one `complete` line. `--json` and `--jsonl` are explicit output modes, never
-TTY heuristics.
-
-`nb peers network-map` reports the peers present in a selected peer's calculated
-NetBird network map. This is symmetric cryptographic adjacency, not proof that
-the selected peer may initiate traffic toward every returned peer. The upstream
-`accessible-peers` endpoint discards the map's directional firewall rules;
-`nb peers accessible` remains only as a deprecated compatibility command with
-its exact `nb/v1/peers-accessible-result` payload frozen.
-
-`nb analyze access` joins network-map peers with the full peer and policy
-inventory, then reports configured policy flows separately for outbound and
-inbound directions. Flows retain protocol, ports, port ranges, direct-peer or
-group match provenance, bidirectionality, and policy-source posture-check IDs.
-A peer can have different flows in both directions; no peer-level classification
-implies that those flows are symmetric. Network-map peers without proven peer
-policy attribution remain `map_only`. Packet reachability remains unknown until
-a protocol- and port-scoped observation records source, destination, time,
-result, origin, and method. `nb analyze reachability` is deprecated and retains
-its exact legacy v1 JSON shape for compatibility.
-
-The network-traffic and proxy event commands expose one server page at a time.
-Their JSON responses retain the server pagination totals and mark the result
-`partial` until the requested page reaches the final page.
-
-The manifest-backed `api get` command covers obscure or edition-specific GET
-operations without inventing unsafe write dispatch. It accepts the manifest
-operation ID, path values in template order, and repeatable `--query key=value`
-filters. Its raw payload is explicitly labelled with unknown completeness.
-
-Consequential changes are created as immutable local stages. `apply` accepts
-only an exact stage ID and revision, rechecks the live preimage, journals the
-dispatch intent, performs one remote mutation request, and verifies the result by
-reading the resource back. Never point an unreviewed stage at a production
-profile. User inventory never emits upstream password or invite-token fields;
-those values, along with setup-key and token secrets, are treated as one-time
-or secret material even when returned by the management API.
-
-Group stages persist deterministic mutation-impact evidence. Metadata-only group
-changes are marked reachability-neutral; unsupported state changes are marked
-unknown and become blocking until the exact impact finding is acknowledged.
-Policy stages use the same preimage and read-back contract. Metadata-only policy
-changes are reachability-neutral; rule changes emit a blocking
-`impact.policy_rule_change` finding because exact affected peers and resources
-require live topology analysis. Policy write requests use group ID strings;
-policy read responses expand those groups into objects.
-Route stages use the same contract. Description-only edits are reachability-
-neutral; changes to enabled state, network, peer groups, metrics, or other
-routing fields emit the blocking `impact.route_change` finding.
-Peer stages use the same contract. Name-only edits are neutral; approval,
-expiry, SSH, address, or other access/connectivity changes emit the blocking
-`impact.peer_change` finding.
-Peer deletion is staged with blocking `impact.peer_delete` acknowledgement and
-the same required 404 absence proof.
-Network stages use the same contract. Name and description edits are neutral;
-changes to attached policies, resources, or routers emit the blocking
-`impact.network_change` finding.
-Network deletion is staged with blocking `impact.network_delete` acknowledgement
-and the same required 404 absence proof.
-Network creation snapshots the network collection preimage, requires blocking
-`impact.network_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-DNS zone creation snapshots the zone collection preimage, requires blocking
-`impact.dns_zone_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-DNS zone deletion is staged with blocking `impact.dns_zone_delete`
-acknowledgement and the same required 404 absence proof.
-DNS zone updates are always treated as blocking `impact.dns_zone_change`
-changes and require exact preimage and read-back confirmation. NetBird does not
-allow a zone domain to change. Keep the staged domain equal to the preimage and
-change the name or other supported settings instead.
-DNS record creation snapshots the zone's record collection, requires blocking
-`impact.dns_record_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-DNS record updates are always treated as blocking `impact.dns_record_change`
-changes and require exact zone/record preimage and read-back confirmation.
-DNS record deletion is staged with blocking `impact.dns_record_delete`
-acknowledgement and the same required 404 absence proof.
-Nameserver-group creation snapshots the resolver-group collection, requires
-blocking `impact.dns_nameserver_create` acknowledgement, and confirms the
-returned id and read-back fields against the intended state.
-Nameserver-group updates are always treated as blocking
-`impact.dns_nameserver_change` changes and require exact preimage/read-back
-confirmation.
-Nameserver-group deletion is staged with blocking `impact.dns_nameserver_delete`
-acknowledgement and the same required 404 absence proof.
-DNS-settings updates are targetless but still require exact settings preimage,
-blocking `impact.dns_settings_change` acknowledgement, and read-back proof.
-Network resource deletion is staged with blocking
-`impact.network_resource_delete` acknowledgement and the same required 404
-absence proof.
-Network resource updates are staged with name/description-only changes treated
-as neutral; address, enablement, or group changes emit the blocking
-`impact.network_resource_change` finding.
-Network resource creation snapshots the collection preimage, requires blocking
-`impact.network_resource_create` acknowledgement, and confirms the returned id
-and read-back fields against the intended state.
-Network router deletion is staged with blocking
-`impact.network_router_delete` acknowledgement and the same required 404
-absence proof.
-Network router updates are always treated as topology changes and require the
-blocking `impact.network_router_change` acknowledgement.
-Network router creation snapshots the router collection preimage, requires
-blocking `impact.network_router_create` acknowledgement, and confirms the
-returned id and read-back fields against the intended state.
-Policy deletion is also staged, requires the blocking `impact.policy_delete`
-acknowledgement, and is confirmed only when a post-delete policy read returns
-404.
-Policy creation snapshots the policy collection preimage, requires blocking
-`impact.policy_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-Group deletion is staged under the same contract, with blocking
-`impact.group_delete` acknowledgement and a required 404 absence read-back.
-Group creation snapshots the group collection preimage, requires blocking
-`impact.group_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-Route deletion is staged with blocking `impact.route_delete` acknowledgement
-and the same required absence proof.
-Route creation snapshots the route collection preimage, requires blocking
-`impact.route_create` acknowledgement, and confirms the returned id and
-read-back fields against the intended state.
-
-## Development
+Or download an archive for macOS or Linux (amd64, arm64) from the
+[releases page](https://github.com/ardasevinc/netbird-cli/releases), check
+it and put `nb` on your `PATH`:
 
 ```sh
-just gate
-# requires Docker, jq, and NB_E2E_NETBIRD_REPO (or the local reference checkout)
-NB_E2E_NETBIRD_IMAGE=nb-netbird-cli-e2e:v0.77.0 just e2e-selfhosted
+sha256sum --check --ignore-missing checksums.txt   # macOS: shasum -a 256 -c --ignore-missing checksums.txt
+tar -xzf nb_*_linux_amd64.tar.gz nb
 ```
 
-The local gate covers formatting, tests, race detection, vet, static analysis,
-security checks, module verification, license boundaries, generated schemas,
-cross-builds, and diff cleanliness.
+Or build it with Go 1.26 or newer:
 
-The opt-in self-hosted lane pins NetBird `v0.77.0`, boots a disposable combined
-server, bootstraps a throwaway admin PAT, exercises account/user/group,
-route/network, and DNS reads,
-and proves staged group and user updates through remote read-back. The user
-mutation specifically validates the collection-based `GET /api/users` read
-path used for preimage and confirmation. It never targets a production
-profile.
+```sh
+go install github.com/ardasevinc/netbird-cli/cmd/nb@latest
+```
 
-Release tags use the checked-in `.goreleaser.yaml` contract. It builds macOS and
-Linux archives with injected version provenance, SHA-256 checksums, archive
-SBOMs, keyless Sigstore bundles, and a Homebrew tap formula. The release
-workflow is tag-triggered and publishes the GitHub release before the Homebrew
-tap update; it needs the repository and `HOMEBREW_TAP_TOKEN` secret.
+Release archives are signed with Sigstore; see
+[docs/releases.md](docs/releases.md) to verify a signature.
 
-## Status
+## Five-minute start
 
-The v1 objective is to ship complete declared NetBird management API coverage,
-truthful capability and verification reporting, safe staged mutation semantics,
-runtime agent skills, and reproducible release artifacts. See the project
-notes for the locked contracts and release claim.
+You need a NetBird server and a personal access token (create one for your
+user, or for a service user, under Team in the NetBird dashboard). The output below comes from a test
+server with four made-up peers.
 
-Notification-channel stages use `target_ref`; email targets and webhook headers
-are resolved only at dispatch and are never persisted in the ledger.
+Add a profile. `nb` checks the token, finds your account and pins the
+server, so plans made with this profile can only be applied there. The token
+stays in your environment or a file; it is never written to the profile.
 
-Remote-job stages require `peer_id`, exact peer preimage, and explicit
-acknowledgement. The response proves job creation; the workload may collect
-sensitive diagnostics from the selected peer.
+```console
+$ export NETBIRD_TOKEN=nbp_...
+$ nb profile add default --url https://netbird.example.com --token-ref env:NETBIRD_TOKEN
+added profile default to ~/.config/nb/config.toml
+server: https://netbird.example.com
+account: dcets5h1151000c4a99g
+```
 
-Azure IDP stages use `client_secret_ref`; client secrets are resolved only at
-dispatch and never persisted in the stage or receipt. Create, update, and
-delete remain blocking authentication and synchronization effects.
+Look around:
 
-Azure IDP sync stages re-verify the exact integration preimage and require a
-separate acknowledgement because synchronization may create or update account
-users and groups.
+```console
+$ nb peers list
+dcett191151000c4aa3g	db-1	100.93.39.42	connected=false
+dcett191151000c4aa80	web-1	100.93.59.115	connected=false
+dcett191151000c4a9v0	web-2	100.93.11.118	connected=false
+dcett191151000c4aacg	laptop-1	100.93.87.79	connected=false
 
-Google IDP stages use `service_account_key_ref`; service-account keys are
-resolved only at dispatch and never persisted in the stage or receipt. Create,
-update, and delete remain blocking authentication and synchronization effects.
+$ nb groups list
+dcets5h1151000c4a9ag	All	peers=4	resources=0
+dcett111151000c4a9k0	web servers	peers=2	resources=0
+dcett111151000c4a9lg	db	peers=1	resources=0
 
-Google IDP sync stages re-verify the exact integration preimage and require a
-separate acknowledgement because synchronization may create or update account
-users and groups.
+$ nb analyze access dcett191151000c4aa80
+web-1 (dcett191151000c4aa80): 3 peers in its network map
 
-EDR integration stages use provider-specific external credential references
-(`secret_ref`, `api_token_ref`, `api_key_ref`, and `api_secret_ref`). EDR
-credentials are resolved only at dispatch and never persisted. Create, update,
-and delete are blocking device-compliance and peer-access effects with exact
-singleton preimages and read-back or absence confirmation.
+web-2 (dcett191151000c4a9v0)
+  can reach:      all (policy "Default")
+  reachable from: all (policy "Default")
 
-SCIM and Okta SCIM integration stages are blocking provisioning effects with
-exact preimages and read-back or absence confirmation. Token regeneration
-requires a fresh integration preimage and returns the replacement `auth_token`
-once without persisting it.
+db-1 (dcett191151000c4aa3g)
+  can reach:      all (policy "Default")
+  reachable from: all (policy "Default")
 
-MSP tenant stages cover tenant creation, delegated metadata changes, DNS
-verification, invitation flow, subscription changes, and unlinking. They use
-blocking tenant-account impact findings, exact tenant preimages, collection
-read-back, and explicit absence proof for unlinking.
+laptop-1 (dcett191151000c4aacg)
+  can reach:      all (policy "Default")
+  reachable from: all (policy "Default")
 
-Billing stages cover AWS Marketplace activation and enrichment, external
-checkout-session creation, and subscription changes. These operations are
-Cloud-entitlement gated: apply probes the billing subscription capability before
-dispatch, fails closed on unsupported self-hosted servers, and requires a
-blocking entitlement finding. Subscription mutations use exact subscription
-preimages and read-back; checkout returns only the response-proven session id
-and URL.
+This shows configured policy, not observed traffic.
+```
+
+Plan a change: let the web servers reach Postgres on the database group.
+
+```console
+$ nb stage create --from-json <<'EOF'
+{"operation": "policies.create",
+ "request": {"name": "web to db", "enabled": true,
+   "rules": [{"name": "postgres", "enabled": true, "action": "accept",
+     "protocol": "tcp", "bidirectional": false, "ports": ["5432"],
+     "sources": ["dcett111151000c4a9k0"], "destinations": ["dcett111151000c4a9lg"]}]}}
+EOF
+planned policies.create: c55e56d58e131f9920e9800ff3b04d33@1
+before: read from the server now
+intended_after: derived from the request
+impact: potentially changed (policy_create)
+findings:
+  blocking impact.policy_create: creating the policy may add reachability and requires exact acknowledgement
+review: nb stage show c55e56d58e131f9920e9800ff3b04d33@1
+apply:  nb apply c55e56d58e131f9920e9800ff3b04d33@1 --ack impact.policy_create
+```
+
+Apply it. A blocking finding must be acknowledged by name:
+
+```console
+$ nb apply c55e56d58e131f9920e9800ff3b04d33@1
+not sent: blocking findings need acknowledgement; review them with nb stage show, then pass --ack impact.policy_create (or --ack-all-blocking)
+
+$ nb apply c55e56d58e131f9920e9800ff3b04d33@1 --ack impact.policy_create
+applied c55e56d58e131f9920e9800ff3b04d33@1
+state: confirmed_success
+reason: created resource matches intended state
+resource: dceuec91151000c4b3t0
+```
+
+To undo it, plan the delete the same way:
+
+```sh
+echo '{"operation":"policies.delete","request":{"id":"dceuec91151000c4b3t0"}}' | nb stage create --from-json
+```
+
+## How planned changes work
+
+A plan records four things: the operation, the request to send, the
+resource's current state (`before`), and the state it must have afterwards
+(`intended_after`). `nb stage create` reads `before` from the server and
+derives `intended_after` from the request, unless you give them.
+
+`nb apply` then:
+
+1. refuses if the plan has unacknowledged blocking findings, such as a
+   change that can open or close access;
+2. reads the resource again and refuses if it no longer matches `before`,
+   so a plan never overwrites someone else's change;
+3. records the attempt locally before sending anything, then sends exactly
+   one request, with no automatic retries;
+4. reads the result back and checks it against `intended_after`.
+
+The exit code tells you what happened: `0` applied and confirmed, `4`
+rejected by NetBird with nothing changed, `5` sent but not confirmed (read
+the resource before retrying), `6` not sent because of a safety check. Full
+details are in [docs/changes.md](docs/changes.md).
+
+Secrets never go into a plan. Fields like a client secret are given as
+references (`client_secret_ref: "env:IDP_SECRET"`) and read only at apply.
+One-time values that NetBird returns, such as a new setup key, are printed
+once and not stored.
+
+## Using it with an agent
+
+`nb` ships its own guide for agents, matching the installed version:
+
+```sh
+nb skills get core
+```
+
+Point your agent at it, or copy [skills/core/SKILL.md](skills/core/SKILL.md)
+into its skills folder. Give the agent a profile with `--read-only` if it
+should only look and plan; `apply` is then refused before anything is sent.
+
+Every command takes `--json` (one document) or `--jsonl` (one line per item,
+ending with a `complete` or `error` line). `nb schema list` and
+`nb schema show <id>` print the JSON schemas.
+
+## More
+
+- [docs/changes.md](docs/changes.md): plan format, examples per resource,
+  findings, exit codes
+- [docs/configuration.md](docs/configuration.md): profiles, tokens,
+  environment variables, files
+- [docs/json.md](docs/json.md): JSON and JSONL output, errors, schemas
+- [docs/access-analysis.md](docs/access-analysis.md): what `analyze access`
+  can and cannot tell you
+- [docs/releases.md](docs/releases.md): verifying downloads
+- [docs/development.md](docs/development.md): building, tests, releasing
+- [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),
+  [SECURITY.md](SECURITY.md)
+
+Licensed under the [Apache License 2.0](LICENSE).

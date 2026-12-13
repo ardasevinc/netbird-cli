@@ -1,19 +1,13 @@
-# Dependency decisions
+# Dependencies
 
-Dependencies are admitted narrowly and reviewed against the repository's
-current Go CLI patterns. Versions and evidence are refreshed when a dependency
-changes.
+nb keeps its dependencies few and prefers the Go standard library for HTTP,
+TLS, JSON and hashing.
 
-| Module | Version | Use | Evidence checked |
-| --- | --- | --- | --- |
-| `github.com/spf13/cobra` | `v1.10.2` | command parsing | already used by `tele` and `mattermost-cli`; active upstream release line |
-| `github.com/pelletier/go-toml/v2` | `v2.4.3` | named profile decoding | already used by `tele` and `mattermost-cli`; focused TOML implementation |
-| `modernc.org/sqlite` | `v1.53.0` | pure-Go local mutation ledger | already used by `mattermost-cli`; avoids CGO in the supported CLI builds |
+| Module | Use |
+| --- | --- |
+| `github.com/spf13/cobra` | command parsing |
+| `github.com/pelletier/go-toml/v2` | profile file |
+| `modernc.org/sqlite` | local plan store, pure Go so builds need no C compiler |
 
-The standard library remains preferred for HTTP, TLS, JSON, hashing, process
-boundaries, and test servers. NetBird source dependencies are admitted only
-after the coverage and mixed-license checks classify their package families.
-
-## Changelog
-
-- 2026-08-16 — codex — recorded the initial dependency set and local evidence
+nb does not import NetBird's code. `tools/check-licenses.sh` checks the
+licences of every module in the build.
