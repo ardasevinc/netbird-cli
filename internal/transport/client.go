@@ -55,7 +55,10 @@ type RequestError struct {
 	StatusCode  int
 	Dispatched  bool
 	Description string
-	Err         error
+	// ServerMessage is the short "message" field of a NetBird error body,
+	// reduced to one bounded line. The rest of the body is never kept.
+	ServerMessage string
+	Err           error
 }
 
 func (e *RequestError) Error() string {
@@ -79,10 +82,20 @@ func (e *RequestError) Error() string {
 		}
 		context += ")"
 	}
-	if e.Err != nil {
-		return e.Description + context + ": " + e.Err.Error()
+	message := e.Description + context
+	if e.ServerMessage != "" {
+		message += ": " + e.ServerMessage
 	}
-	return e.Description + context
+	switch e.StatusCode {
+	case http.StatusUnauthorized:
+		message += "; the profile's token was not accepted, check credential_ref or create a new token"
+	case http.StatusForbidden:
+		message += "; the token's user is not allowed to do this, use a token from a user with the needed role"
+	}
+	if e.Err != nil {
+		return message + ": " + e.Err.Error()
+	}
+	return message
 }
 
 func (e *RequestError) Unwrap() error { return e.Err }
@@ -183,7 +196,7 @@ func (c *Client) DoJSON(ctx context.Context, method, path string, request any, r
 		return response, &RequestError{Method: method, Path: path, StatusCode: resp.StatusCode, Dispatched: true, Description: fmt.Sprintf("response exceeds %d-byte limit", c.maxBody)}
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return response, &RequestError{Method: method, Path: path, StatusCode: resp.StatusCode, Dispatched: true, Description: "remote rejected request"}
+		return response, &RequestError{Method: method, Path: path, StatusCode: resp.StatusCode, Dispatched: true, Description: "remote rejected request", ServerMessage: serverMessage(responseBody)}
 	}
 	if result != nil && len(responseBody) != 0 {
 		if err := json.Unmarshal(responseBody, result); err != nil {
@@ -251,4 +264,33 @@ func loadCAPool(path string) (*x509.CertPool, error) {
 		return nil, errors.New("custom CA file contains no certificates")
 	}
 	return pool, nil
+}
+
+const maxServerMessage = 200
+
+// serverMessage extracts NetBird's human error message from an error body.
+// Only the "message" string is used, flattened to one printable line and
+// truncated, so a large or hostile body cannot flood output or logs.
+func serverMessage(body []byte) string {
+	var envelope struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return ""
+	}
+	var b strings.Builder
+	for _, r := range envelope.Message {
+		if r == '\n' || r == '\r' || r == '\t' {
+			r = ' '
+		}
+		if r < 0x20 || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	message := strings.TrimSpace(b.String())
+	if runes := []rune(message); len(runes) > maxServerMessage {
+		message = string(runes[:maxServerMessage]) + "..."
+	}
+	return message
 }
