@@ -10,7 +10,16 @@ import (
 )
 
 func profileCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "profile", Short: "inspect named connection profiles"}
+	command := &cobra.Command{
+		Use:   "profile",
+		Short: "add and inspect connection profiles",
+		Long: `A profile names one NetBird server, the account on it, and where to read
+the API token from. Profiles live in a TOML file (see --config).
+
+Tokens are never stored in the profile itself. credential_ref points to an
+environment variable (env:NAME) or a file readable only by you (file:/path).`,
+	}
+	command.AddCommand(profileAddCommand(state, stdout))
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
 		Short: "list configured profile names",
@@ -52,7 +61,7 @@ func profileCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if err != nil {
 				return fail(2, err)
 			}
-			data := map[string]any{"name": name, "url": profile.URL, "account_id": profile.AccountID, "credential_ref": profile.CredentialRef, "ca_file": profile.CAFile, "server_identity": profile.ServerIdentity, "timeout": profile.Timeout, "read_only": profile.ReadOnly}
+			data := profileData(name, profile)
 			if state.json {
 				return writeJSON(stdout, map[string]any{"schema": "nb/v1/profile-result", "ok": true, "operation": "profile.show", "data": data})
 			}
@@ -62,7 +71,7 @@ func profileCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	})
 	command.AddCommand(&cobra.Command{
 		Use:   "validate [name]",
-		Short: "validate a profile without network access",
+		Short: "check a profile without contacting the server",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := state.profileName
@@ -73,13 +82,26 @@ func profileCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if err != nil {
 				return fail(3, err)
 			}
-			if _, err := file.Profile(name); err != nil {
+			profile, err := file.Profile(name)
+			if err != nil {
 				return fail(2, err)
 			}
+			applyNote := profile.CanApply()
 			if state.json {
-				return writeJSON(stdout, map[string]any{"schema": "nb/v1/profile-validate-result", "ok": true, "operation": "profile.validate", "data": map[string]any{"name": name, "valid": true}})
+				data := map[string]any{"name": name, "valid": true, "can_apply": applyNote == "" && !profile.ReadOnly}
+				if applyNote != "" {
+					data["note"] = applyNote
+				}
+				return writeJSON(stdout, map[string]any{"schema": "nb/v1/profile-validate-result", "ok": true, "operation": "profile.validate", "data": data})
 			}
-			_, err = fmt.Fprintf(stdout, "profile %s is valid\n", name)
+			switch {
+			case profile.ReadOnly:
+				_, err = fmt.Fprintf(stdout, "profile %s is valid (read-only: reads and plans only)\n", name)
+			case applyNote != "":
+				_, err = fmt.Fprintf(stdout, "profile %s is valid for reads, but cannot apply plans: %s\n", name, applyNote)
+			default:
+				_, err = fmt.Fprintf(stdout, "profile %s is valid\n", name)
+			}
 			return err
 		},
 	})

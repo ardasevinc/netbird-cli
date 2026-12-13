@@ -8,7 +8,7 @@ import (
 )
 
 func networkResourcesCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "resources", Short: "inspect network resources"}
+	command := &cobra.Command{Use: "resources", Short: "show resources in a network"}
 	command.AddCommand(&cobra.Command{Use: "list <network-id>", Args: cobra.ExactArgs(1), Short: "list resources", RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := managementClient(state)
 		if err != nil {
@@ -48,7 +48,7 @@ func networkResourcesCommand(state *commandState, stdout io.Writer) *cobra.Comma
 }
 
 func networkRoutersCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "routers", Short: "inspect network routers"}
+	command := &cobra.Command{Use: "routers", Short: "show routers of a network"}
 	command.AddCommand(&cobra.Command{Use: "list <network-id>", Args: cobra.ExactArgs(1), Short: "list routers", RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := managementClient(state)
 		if err != nil {

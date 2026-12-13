@@ -13,7 +13,7 @@ import (
 func capabilitiesCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "capabilities",
-		Short: "discover server identity, version, account, and core capabilities",
+		Short: "check the connection: server version, account and token user",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			file, err := config.Load(state.configPath)
 			if err != nil {

@@ -13,7 +13,7 @@ import (
 )
 
 func apiCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "api", Short: "invoke admitted read-only management operations"}
+	command := &cobra.Command{Use: "api", Short: "read any API endpoint nb knows, as raw JSON"}
 	command.AddCommand(apiGetCommand(state, stdout))
 	return command
 }
@@ -22,7 +22,7 @@ func apiGetCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	var queries []string
 	command := &cobra.Command{
 		Use:   "get <operation-id> [path-value ...]",
-		Short: "invoke one manifest-backed GET operation",
+		Short: "run one read operation by id (see nb coverage)",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			operation, err := catalog.ReadOperation(args[0])

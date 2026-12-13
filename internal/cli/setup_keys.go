@@ -8,7 +8,7 @@ import (
 )
 
 func setupKeysCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "setup-keys", Short: "inspect NetBird setup keys without exposing secrets"}
+	command := &cobra.Command{Use: "setup-keys", Short: "show setup keys (never the key itself)"}
 	command.AddCommand(setupKeysListCommand(state, stdout), setupKeysGetCommand(state, stdout))
 	return command
 }

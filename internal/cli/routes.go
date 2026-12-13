@@ -8,10 +8,10 @@ import (
 )
 
 func routesCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "routes", Short: "inspect NetBird network routes"}
+	command := &cobra.Command{Use: "routes", Short: "show network routes"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
-		Short: "list routes with bounded completeness semantics",
+		Short: "list routes",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := managementClient(state)
 			if err != nil {

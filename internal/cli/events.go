@@ -10,7 +10,7 @@ import (
 )
 
 func eventsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "events", Short: "inspect NetBird events", RunE: func(cmd *cobra.Command, _ []string) error {
+	command := &cobra.Command{Use: "events", Short: "show the audit log", RunE: func(cmd *cobra.Command, _ []string) error {
 		client, err := managementClient(state)
 		if err != nil {
 			return err
@@ -36,7 +36,7 @@ func eventsCommand(state *commandState, stdout io.Writer) *cobra.Command {
 
 func networkTrafficEventsCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	var page, pageSize int
-	command := &cobra.Command{Use: "network-traffic", Short: "list network traffic events", RunE: func(cmd *cobra.Command, _ []string) error {
+	command := &cobra.Command{Use: "network-traffic", Short: "list network traffic events (NetBird Cloud)", RunE: func(cmd *cobra.Command, _ []string) error {
 		if page < 0 || pageSize < 0 || pageSize > 50000 {
 			return fmt.Errorf("page must be positive and page size must be between 1 and 50000")
 		}

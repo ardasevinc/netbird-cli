@@ -8,7 +8,7 @@ import (
 )
 
 func identityProvidersCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "identity-providers", Short: "inspect identity providers"}
+	command := &cobra.Command{Use: "identity-providers", Short: "show identity providers"}
 	command.AddCommand(identityProvidersListCommand(state, stdout), identityProvidersGetCommand(state, stdout))
 	return command
 }
@@ -65,7 +65,7 @@ func identityProvidersGetCommand(state *commandState, stdout io.Writer) *cobra.C
 }
 
 func postureChecksCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "posture-checks", Short: "inspect posture checks"}
+	command := &cobra.Command{Use: "posture-checks", Short: "show posture checks"}
 	command.AddCommand(postureChecksListCommand(state, stdout), postureChecksGetCommand(state, stdout))
 	return command
 }

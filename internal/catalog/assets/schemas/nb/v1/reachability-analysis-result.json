@@ -38,7 +38,7 @@
         "login_expired": {"type": "boolean"},
         "approval_required": {"type": "boolean"},
         "accessible_peers_count": {"type": "integer"},
-        "groups": {"type": "array"},
+        "groups": {"type": ["array", "null"]},
         "created_at": {"type": "string"},
         "last_seen": {"type": "string"}
       },

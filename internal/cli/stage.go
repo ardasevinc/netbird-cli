@@ -14,6 +14,7 @@ import (
 	"github.com/ardasevinc/netbird-cli/internal/config"
 	"github.com/ardasevinc/netbird-cli/internal/ledger"
 	"github.com/ardasevinc/netbird-cli/internal/mutation"
+	"github.com/ardasevinc/netbird-cli/internal/mutationengine"
 	"github.com/ardasevinc/netbird-cli/internal/operations"
 	"github.com/spf13/cobra"
 )
@@ -219,10 +220,18 @@ func validateDNSZoneUpdate(before, intendedAfter json.RawMessage) error {
 }
 
 func stageCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "stage", Short: "create and inspect local mutation plans"}
+	command := &cobra.Command{
+		Use:   "stage",
+		Short: "plan a change before applying it",
+		Long: `Every change to NetBird is planned first. A plan (stage) records the
+operation, the request to send, the current state of the resource (before),
+and the state it must have afterwards (intended_after). Plans are stored
+locally and never sent until "nb apply".`,
+	}
 	command.AddCommand(stagePreimageCommand(state, stdout))
 	command.AddCommand(stageCreateCommand(state, stdout))
 	command.AddCommand(stageShowCommand(state, stdout))
+	command.AddCommand(stageListCommand(state, stdout))
 	command.AddCommand(stageCancelCommand(state, stdout))
 	return command
 }
@@ -230,8 +239,14 @@ func stageCommand(state *commandState, stdout io.Writer) *cobra.Command {
 func stagePreimageCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "preimage <read-operation-id> [path-value ...]",
-		Short: "read the exact raw payload for a mutation preimage",
-		Args:  cobra.MinimumNArgs(1),
+		Short: "print a resource exactly as the server returns it",
+		Long: `Print the raw server payload for a read operation, such as groups.get or
+policies.list. This is the shape a plan's before must have. "nb stage create"
+reads it for you when before is left out, so this is mostly for inspection
+and for writing intended_after by hand.`,
+		Example: `  nb stage preimage groups.get <group-id>
+  nb stage preimage dns.records.get <zone-id> <record-id>`,
+		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			operation, err := catalog.ReadOperation(args[0])
 			if err != nil {
@@ -287,11 +302,38 @@ func validateExactPreimage(operation string, before json.RawMessage) error {
 func stageCreateCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	var fromJSON bool
 	command := &cobra.Command{
-		Use:   "create",
-		Short: "persist a local plan from versioned structured input",
+		Use:   "create --from-json",
+		Short: "plan a change from a JSON description on stdin",
+		Long: `Read a plan from stdin and store it locally. Nothing is sent to NetBird.
+
+A plan is a JSON object:
+
+  operation       what to do, such as groups.create or policies.update
+                  (nb coverage lists every operation)
+  request         the body to send; updates and deletes name their target in
+                  "id", nested resources also in zone_id, network_id, ...
+  before          optional: the current state. Left out, nb reads it now with
+                  the same request apply will repeat
+  intended_after  optional for groups, policies, routes, peers, networks, DNS,
+                  posture checks, setup keys and users: left out, nb derives
+                  it (the request for a create, before with the request
+                  applied for an update, empty for a delete)
+  findings        optional extra findings to record
+
+nb prints the plan's id, its impact and any blocking findings, which must be
+acknowledged when applying.`,
+		Example: `  echo '{"operation":"groups.create","request":{"name":"web servers"}}' | nb stage create --from-json
+
+  nb stage create --from-json <<'EOF'
+  {"operation": "policies.create",
+   "request": {"name": "web to db", "enabled": true,
+     "rules": [{"name": "postgres", "enabled": true, "action": "accept",
+       "protocol": "tcp", "bidirectional": false, "ports": ["5432"],
+       "sources": ["<web-group-id>"], "destinations": ["<db-group-id>"]}]}}
+  EOF`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !fromJSON {
-				return fail(2, fmt.Errorf("stage create requires --from-json"))
+				return fail(2, fmt.Errorf("stage create reads the plan from stdin; pass --from-json"))
 			}
 			file, err := config.Load(state.configPath)
 			if err != nil {
@@ -301,6 +343,9 @@ func stageCreateCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if err != nil {
 				return fail(2, err)
 			}
+			if reason := profile.CanApply(); reason != "" {
+				return fail(3, fmt.Errorf("profile %q cannot hold plans: %s", state.profileName, reason))
+			}
 			var plan stagePlan
 			decoder := json.NewDecoder(cmd.InOrStdin())
 			decoder.DisallowUnknownFields()
@@ -308,7 +353,41 @@ func stageCreateCommand(state *commandState, stdout io.Writer) *cobra.Command {
 				return fail(2, fmt.Errorf("decode stage plan: %w", err))
 			}
 			if plan.Operation == "" {
-				return fail(2, fmt.Errorf("stage plan operation is required"))
+				return fail(2, fmt.Errorf("stage plan operation is required; nb coverage lists the operations"))
+			}
+			if _, err := operations.Lookup(plan.Operation); err != nil {
+				return fail(2, fmt.Errorf("%w; nb coverage lists the operations", err))
+			}
+			if emptyJSON(plan.Request) {
+				return fail(2, fmt.Errorf("stage plan request is required: the JSON body to send (use {} if the operation takes none)"))
+			}
+			if err := validatePersistedSecretSafety(plan.Operation, plan.Request); err != nil {
+				return fail(2, err)
+			}
+			// An omitted before is read now; an explicit null means the
+			// resource does not exist yet and is kept as given.
+			beforeSource, intendedSource := "given", "given"
+			if len(plan.Before) == 0 {
+				client, err := managementClient(state)
+				if err != nil {
+					return err
+				}
+				plan.Before, err = mutationengine.ReadPreimage(cmd.Context(), client, plan.Operation, plan.Request)
+				if errors.Is(err, mutationengine.ErrPlanInput) {
+					return fail(2, err)
+				}
+				if err != nil {
+					return fail(3, fmt.Errorf("read current state for %s: %w", plan.Operation, err))
+				}
+				beforeSource = "read"
+			}
+			if len(plan.IntendedAfter) == 0 {
+				derived, err := mutationengine.DeriveIntendedAfter(plan.Operation, plan.Request, plan.Before)
+				if err != nil {
+					return fail(2, err)
+				}
+				plan.IntendedAfter = derived
+				intendedSource = "derived"
 			}
 			if err := validateExactPreimage(plan.Operation, plan.Before); err != nil {
 				return fail(2, err)
@@ -988,12 +1067,11 @@ func stageCreateCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if err != nil {
 				return fail(2, err)
 			}
-			data := map[string]any{"stage_id": stage.ID, "revision": stage.Revision, "digest": stage.Digest, "applicability": "local_stage_only", "operation": stage.Operation, "mutation": definition.Mutation, "availability": definition.Availability, "dispatcher_admitted": definition.DispatcherAdmitted, "impact": json.RawMessage(stage.Impact), "findings": stage.Findings}
+			data := map[string]any{"stage_id": stage.ID, "revision": stage.Revision, "digest": stage.Digest, "applicability": "local_stage_only", "operation": stage.Operation, "mutation": definition.Mutation, "availability": definition.Availability, "dispatcher_admitted": definition.DispatcherAdmitted, "impact": json.RawMessage(stage.Impact), "findings": stage.Findings, "before_source": beforeSource, "intended_after_source": intendedSource, "apply_command": applyCommandFor(stage)}
 			if state.json {
 				return writeJSON(stdout, map[string]any{"schema": "nb/v1/stage-result", "ok": true, "operation": "stage.create", "data": data})
 			}
-			_, err = fmt.Fprintf(stdout, "staged %s@%d\ndigest: %s\napplicability: local_stage_only\n", stage.ID, stage.Revision, stage.Digest)
-			return err
+			return writeStageSummary(stdout, "planned", stage, beforeSource, intendedSource)
 		},
 	}
 	command.Flags().BoolVar(&fromJSON, "from-json", false, "read a structured stage plan from stdin")
@@ -1003,7 +1081,7 @@ func stageCreateCommand(state *commandState, stdout io.Writer) *cobra.Command {
 func stageShowCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <stage-id>@<revision>",
-		Short: "show an exact immutable stage revision",
+		Short: "show a plan: request, before, intended_after, impact and findings",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, revision, err := parseRevision(args[0])
@@ -1024,13 +1102,149 @@ func stageShowCommand(state *commandState, stdout io.Writer) *cobra.Command {
 				return fail(2, err)
 			}
 			data := map[string]any{"stage_id": stage.ID, "revision": stage.Revision, "profile": stage.Profile, "server_identity": stage.ServerIdentity, "account_id": stage.AccountID, "operation": stage.Operation, "availability": definition.Availability, "request": json.RawMessage(stage.Request), "before": json.RawMessage(stage.Before), "intended_after": json.RawMessage(stage.IntendedAfter), "impact": json.RawMessage(stage.Impact), "digest": stage.Digest, "findings": stage.Findings, "cancelled": stage.Cancelled, "created_at": stage.CreatedAt}
+			lastAttempt, err := store.LatestAttemptState(cmd.Context(), stage.ID, stage.Revision)
+			if err != nil {
+				return fail(3, err)
+			}
+			if lastAttempt != "" {
+				data["last_attempt_state"] = lastAttempt
+			}
 			if state.json {
 				return writeJSON(stdout, map[string]any{"schema": "nb/v1/stage-result", "ok": true, "operation": "stage.show", "data": data})
 			}
-			_, err = fmt.Fprintf(stdout, "stage %s@%d\noperation: %s\ndigest: %s\ncancelled: %t\n", stage.ID, stage.Revision, stage.Operation, stage.Digest, stage.Cancelled)
-			return err
+			return writeStageDetail(stdout, stage, lastAttempt)
 		},
 	}
+}
+
+func emptyJSON(value json.RawMessage) bool {
+	trimmed := strings.TrimSpace(string(value))
+	return trimmed == "" || trimmed == "null"
+}
+
+func applyCommandFor(stage ledger.Stage) string {
+	command := fmt.Sprintf("nb apply %s@%d", stage.ID, stage.Revision)
+	if stage.Profile != "" && stage.Profile != "default" {
+		command = fmt.Sprintf("nb --profile %s apply %s@%d", stage.Profile, stage.ID, stage.Revision)
+	}
+	for _, finding := range stage.Findings {
+		if finding.Severity == "blocking" {
+			command += " --ack " + finding.Code
+		}
+	}
+	return command
+}
+
+func impactLine(raw json.RawMessage) string {
+	var impact struct {
+		Classification string `json:"classification"`
+		Reachability   string `json:"reachability"`
+	}
+	if err := json.Unmarshal(raw, &impact); err != nil || impact.Classification == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s (%s)", strings.ReplaceAll(impact.Reachability, "_", " "), impact.Classification)
+}
+
+func writeStageSummary(w io.Writer, verb string, stage ledger.Stage, beforeSource, intendedSource string) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s: %s@%d\n", verb, stage.Operation, stage.ID, stage.Revision)
+	if beforeSource == "read" {
+		b.WriteString("before: read from the server now\n")
+	}
+	if intendedSource == "derived" {
+		b.WriteString("intended_after: derived from the request\n")
+	}
+	if line := impactLine(stage.Impact); line != "" {
+		fmt.Fprintf(&b, "impact: %s\n", line)
+	}
+	writeFindings(&b, stage.Findings)
+	fmt.Fprintf(&b, "review: nb stage show %s@%d\napply:  %s\n", stage.ID, stage.Revision, applyCommandFor(stage))
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func writeFindings(b *strings.Builder, findings []ledger.Finding) {
+	if len(findings) == 0 {
+		return
+	}
+	b.WriteString("findings:\n")
+	for _, finding := range findings {
+		fmt.Fprintf(b, "  %s %s: %s\n", finding.Severity, finding.Code, finding.Message)
+	}
+}
+
+func writeStageDetail(w io.Writer, stage ledger.Stage, lastAttempt string) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "plan %s@%d\noperation: %s\nprofile: %s\nserver: %s\ncreated: %s\n", stage.ID, stage.Revision, stage.Operation, stage.Profile, stage.ServerIdentity, stage.CreatedAt.Format("2006-01-02 15:04:05Z07:00"))
+	switch {
+	case stage.Cancelled:
+		b.WriteString("status: cancelled\n")
+	case lastAttempt != "":
+		fmt.Fprintf(&b, "status: last apply %s\n", lastAttempt)
+	default:
+		b.WriteString("status: not applied\n")
+	}
+	if line := impactLine(stage.Impact); line != "" {
+		fmt.Fprintf(&b, "impact: %s\n", line)
+	}
+	writeFindings(&b, stage.Findings)
+	for _, part := range []struct {
+		name string
+		raw  json.RawMessage
+	}{{"request", stage.Request}, {"intended_after", stage.IntendedAfter}, {"before", stage.Before}} {
+		var pretty bytes.Buffer
+		if err := json.Indent(&pretty, part.raw, "  ", "  "); err != nil {
+			pretty.Write(part.raw)
+		}
+		fmt.Fprintf(&b, "%s:\n  %s\n", part.name, pretty.String())
+	}
+	if !stage.Cancelled {
+		fmt.Fprintf(&b, "apply: %s\n", applyCommandFor(stage))
+	}
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func stageListCommand(state *commandState, stdout io.Writer) *cobra.Command {
+	var limit int
+	command := &cobra.Command{
+		Use:   "list",
+		Short: "list recent plans, newest first",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if limit < 1 || limit > 1000 {
+				return fail(2, fmt.Errorf("--limit must be between 1 and 1000"))
+			}
+			store, err := ledger.Open(state.statePath)
+			if err != nil {
+				return fail(3, err)
+			}
+			defer store.Close()
+			stages, err := store.List(cmd.Context(), limit)
+			if err != nil {
+				return fail(3, err)
+			}
+			if state.json {
+				return writeJSON(stdout, map[string]any{"schema": "nb/v1/stage-list-result", "ok": true, "operation": "stage.list", "data": map[string]any{"stages": stages}})
+			}
+			for _, stage := range stages {
+				status := "not applied"
+				switch {
+				case stage.Cancelled:
+					status = "cancelled"
+				case stage.LastAttempt != "":
+					status = stage.LastAttempt
+				}
+				if _, err := fmt.Fprintf(stdout, "%s@%d\t%s\t%s\t%s\t%s\n", stage.ID, stage.Revision, stage.CreatedAt.Format("2006-01-02 15:04"), stage.Profile, stage.Operation, status); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}
+	command.Flags().IntVar(&limit, "limit", 20, "number of plans to list")
+	return command
 }
 
 func hasFinding(findings []ledger.Finding, code string) bool {
@@ -1045,7 +1259,7 @@ func hasFinding(findings []ledger.Finding, code string) bool {
 func stageCancelCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "cancel <stage-id>@<revision>",
-		Short: "cancel an exact immutable stage revision",
+		Short: "cancel a plan so it can no longer be applied",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, revision, err := parseRevision(args[0])

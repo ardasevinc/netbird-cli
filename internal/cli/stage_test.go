@@ -17,7 +17,7 @@ func TestStageCreateShowAndCancel(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -62,7 +62,7 @@ func TestStageCreateRejectsNormalizedPreimage(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -79,7 +79,7 @@ func TestStageCreatePolicyRuleChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -99,7 +99,7 @@ func TestStageCreateBillingCheckoutRequiresCloudEntitlementAcknowledgement(t *te
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -120,7 +120,7 @@ func TestStageCreateAccountUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -140,7 +140,7 @@ func TestStageCreateAccountDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -160,7 +160,7 @@ func TestStageCreatePostureCheckRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -180,7 +180,7 @@ func TestStageCreatePostureCheckUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -200,7 +200,7 @@ func TestStageCreatePostureCheckDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -220,7 +220,7 @@ func TestStageCreateIngressPeerRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -240,7 +240,7 @@ func TestStageCreateIngressPeerUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -260,7 +260,7 @@ func TestStageCreateIngressPeerDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -289,7 +289,7 @@ func TestStageCreateIngressPortAllocationMutationsRequireAcknowledgement(t *test
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -319,7 +319,7 @@ func TestStageCreateEDRBypassMutationsRequireAcknowledgement(t *testing.T) {
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -341,7 +341,7 @@ func TestStageCreateAgentNetworkSettingsUpdateRequiresAcknowledgement(t *testing
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -361,7 +361,7 @@ func TestStageCreateAgentNetworkSettingsCreateRequiresAcknowledgement(t *testing
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -381,7 +381,7 @@ func TestStageCreateAgentNetworkSettingsDeleteRequiresAcknowledgement(t *testing
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -401,7 +401,7 @@ func TestStageCreateAgentNetworkBudgetRuleCreateRequiresAcknowledgement(t *testi
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -421,7 +421,7 @@ func TestStageCreateAgentNetworkBudgetRuleUpdateRequiresAcknowledgement(t *testi
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -441,7 +441,7 @@ func TestStageCreateAgentNetworkBudgetRuleDeleteRequiresAcknowledgement(t *testi
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -475,7 +475,7 @@ func TestStageCreateAgentNetworkGuardrailMutationsRequireAcknowledgement(t *test
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -511,7 +511,7 @@ func TestStageCreateAgentNetworkPolicyMutationsRequireAcknowledgement(t *testing
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -542,7 +542,7 @@ func TestStageCreateAgentNetworkProviderMutationsRequireAcknowledgement(t *testi
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -563,7 +563,7 @@ func TestStageCreateAgentNetworkProviderMutationsRequireAcknowledgement(t *testi
 func TestStageCreateRejectsPersistedProviderAPIKey(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -583,7 +583,7 @@ func TestStageCreateUserPasswordRequiresExternalRefs(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -603,7 +603,7 @@ func TestStageCreateUserPasswordRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -623,7 +623,7 @@ func TestStageCreateUserInviteResendRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -643,7 +643,7 @@ func TestStageCreateInviteAcceptRequiresExternalRefs(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -663,7 +663,7 @@ func TestStageCreateInviteAcceptRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -694,7 +694,7 @@ func TestStageCreateUserLifecycleMutationsRequireAcknowledgement(t *testing.T) {
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -716,7 +716,7 @@ func TestStageCreateUserTokenDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -735,7 +735,7 @@ func TestStageCreateUserTokenDeleteRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateUserTokenCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -754,7 +754,7 @@ func TestStageCreateUserTokenCreateRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateSetupKeyDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -773,7 +773,7 @@ func TestStageCreateSetupKeyDeleteRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateSetupKeyCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -792,7 +792,7 @@ func TestStageCreateSetupKeyCreateRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateSetupKeyUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -812,7 +812,7 @@ func TestStageCreateSetupKeyUpdateRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateTemporaryAccessRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -831,7 +831,7 @@ func TestStageCreateTemporaryAccessRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateEventStreamingRequiresConfigReference(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -847,7 +847,7 @@ func TestStageCreateEventStreamingRequiresConfigReference(t *testing.T) {
 func TestStageCreateIdentityProviderRequiresClientSecretReference(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -863,7 +863,7 @@ func TestStageCreateIdentityProviderRequiresClientSecretReference(t *testing.T) 
 func TestStageCreateReverseProxyTokenRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -882,7 +882,7 @@ func TestStageCreateReverseProxyTokenRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateReverseProxyDomainRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -901,7 +901,7 @@ func TestStageCreateReverseProxyDomainRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateReverseProxyServiceRejectsRawAuth(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -917,7 +917,7 @@ func TestStageCreateReverseProxyServiceRejectsRawAuth(t *testing.T) {
 func TestStageCreateReverseProxyServiceRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -936,7 +936,7 @@ func TestStageCreateReverseProxyServiceRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateNotificationChannelRejectsRawTarget(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -952,7 +952,7 @@ func TestStageCreateNotificationChannelRejectsRawTarget(t *testing.T) {
 func TestStageCreateNotificationChannelRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -971,7 +971,7 @@ func TestStageCreateNotificationChannelRequiresAcknowledgement(t *testing.T) {
 func TestStageCreatePeerJobRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -990,7 +990,7 @@ func TestStageCreatePeerJobRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateAzureIDPRejectsRawSecret(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1006,7 +1006,7 @@ func TestStageCreateAzureIDPRejectsRawSecret(t *testing.T) {
 func TestStageCreateAzureIDPRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1025,7 +1025,7 @@ func TestStageCreateAzureIDPRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateAzureIDPSyncRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1044,7 +1044,7 @@ func TestStageCreateAzureIDPSyncRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateGoogleIDPRejectsRawSecret(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1060,7 +1060,7 @@ func TestStageCreateGoogleIDPRejectsRawSecret(t *testing.T) {
 func TestStageCreateGoogleIDPRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1079,7 +1079,7 @@ func TestStageCreateGoogleIDPRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateGoogleIDPSyncRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1098,7 +1098,7 @@ func TestStageCreateGoogleIDPSyncRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateEDRRejectsRawSecret(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1114,7 +1114,7 @@ func TestStageCreateEDRRejectsRawSecret(t *testing.T) {
 func TestStageCreateEDRRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1133,7 +1133,7 @@ func TestStageCreateEDRRequiresAcknowledgement(t *testing.T) {
 func TestStageCreateSCIMRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: filepath.Join(temp, "ledger.db")}
@@ -1153,7 +1153,7 @@ func TestStageCreateRouteChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1173,7 +1173,7 @@ func TestStageCreatePeerChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1193,7 +1193,7 @@ func TestStageCreateNetworkChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1213,7 +1213,7 @@ func TestStageCreatePolicyDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1233,7 +1233,7 @@ func TestStageCreatePolicyCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1253,7 +1253,7 @@ func TestStageCreateDNSZoneCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1273,7 +1273,7 @@ func TestStageCreateDNSZoneDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1293,7 +1293,7 @@ func TestStageCreateDNSZoneUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1313,7 +1313,7 @@ func TestStageCreateDNSZoneUpdateRejectsDomainChange(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1330,7 +1330,7 @@ func TestStageCreateDNSRecordCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1350,7 +1350,7 @@ func TestStageCreateDNSRecordUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1370,7 +1370,7 @@ func TestStageCreateDNSRecordDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1390,7 +1390,7 @@ func TestStageCreateNameserverGroupCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1410,7 +1410,7 @@ func TestStageCreateNameserverGroupUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1430,7 +1430,7 @@ func TestStageCreateNameserverGroupDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1450,7 +1450,7 @@ func TestStageCreateDNSSettingsUpdateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1470,7 +1470,7 @@ func TestStageCreateGroupDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1490,7 +1490,7 @@ func TestStageCreateGroupCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1510,7 +1510,7 @@ func TestStageCreateRouteDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1530,7 +1530,7 @@ func TestStageCreateRouteCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1550,7 +1550,7 @@ func TestStageCreateNetworkDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1570,7 +1570,7 @@ func TestStageCreateNetworkCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1590,7 +1590,7 @@ func TestStageCreatePeerDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1610,7 +1610,7 @@ func TestStageCreateNetworkResourceDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1630,7 +1630,7 @@ func TestStageCreateNetworkResourceChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1650,7 +1650,7 @@ func TestStageCreateNetworkResourceCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1670,7 +1670,7 @@ func TestStageCreateNetworkRouterCreateRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1690,7 +1690,7 @@ func TestStageCreateNetworkRouterDeleteRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1710,7 +1710,7 @@ func TestStageCreateNetworkRouterChangeRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1739,7 +1739,7 @@ func TestStageCreateInviteMutationsRequireAcknowledgement(t *testing.T) {
 			temp := t.TempDir()
 			configPath := filepath.Join(temp, "config.toml")
 			statePath := filepath.Join(temp, "ledger.db")
-			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+			if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}
@@ -1761,7 +1761,7 @@ func TestStageCreateMSPTenantRequiresAcknowledgement(t *testing.T) {
 	temp := t.TempDir()
 	configPath := filepath.Join(temp, "config.toml")
 	statePath := filepath.Join(temp, "ledger.db")
-	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"account-1\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	state := &commandState{json: true, configPath: configPath, profileName: "default", statePath: statePath}

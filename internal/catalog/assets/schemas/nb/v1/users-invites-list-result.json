@@ -18,7 +18,7 @@
     }
   },
   "$defs": {
-    "invite": {"type": "object", "required": ["id", "email", "name", "role", "auto_groups", "expires_at", "created_at", "expired"], "properties": {"id": {"type": "string"}, "email": {"type": "string"}, "name": {"type": "string"}, "role": {"type": "string"}, "auto_groups": {"type": "array", "items": {"type": "string"}}, "expires_at": {"type": "string"}, "created_at": {"type": "string"}, "expired": {"type": "boolean"}}, "additionalProperties": false},
+    "invite": {"type": "object", "required": ["id", "email", "name", "role", "auto_groups", "expires_at", "created_at", "expired"], "properties": {"id": {"type": "string"}, "email": {"type": "string"}, "name": {"type": "string"}, "role": {"type": "string"}, "auto_groups": {"type": ["array", "null"], "items": {"type": "string"}}, "expires_at": {"type": "string"}, "created_at": {"type": "string"}, "expired": {"type": "boolean"}}, "additionalProperties": false},
     "completeness": {"type": "object", "required": ["state"], "properties": {"state": {"const": "complete"}, "reason": {"type": ["string", "null"]}}, "additionalProperties": false}
   },
   "additionalProperties": false

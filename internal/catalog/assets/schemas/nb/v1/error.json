@@ -7,7 +7,7 @@
     "schema": {"const": "nb/v1/error"},
     "ok": {"const": false},
     "operation": {"type": "string"},
-    "error": {"type": "object", "required": ["code", "class", "message"], "properties": {"code": {"type": "string"}, "class": {"type": "string"}, "message": {"type": "string"}}, "additionalProperties": false}
+    "error": {"type": "object", "required": ["code", "class", "message"], "properties": {"code": {"enum": ["internal", "invalid_input", "not_dispatched", "rejected", "uncertain", "safety_conflict", "receipt_failed"]}, "class": {"enum": ["internal", "input", "precondition", "remote", "outcome", "conflict"]}, "message": {"type": "string"}, "details": {"type": "object", "description": "apply failures: stage_id, revision, and when an attempt started its state, attempt_id, whether the request was dispatched, and the created resource_id", "properties": {"stage_id": {"type": "string"}, "revision": {"type": "integer"}, "state": {"type": "string"}, "attempt_id": {"type": "string"}, "dispatched": {"type": "boolean"}, "resource_id": {"type": "string"}}, "additionalProperties": false}}, "additionalProperties": false}
   },
   "additionalProperties": false
 }

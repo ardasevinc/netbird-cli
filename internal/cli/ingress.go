@@ -8,7 +8,7 @@ import (
 )
 
 func ingressCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "ingress", Short: "inspect ingress peers"}
+	command := &cobra.Command{Use: "ingress", Short: "show ingress peers (NetBird Cloud)"}
 	command.AddCommand(&cobra.Command{Use: "list", Short: "list ingress peers", RunE: func(cmd *cobra.Command, _ []string) error {
 		client, err := managementClient(state)
 		if err != nil {
@@ -48,7 +48,7 @@ func ingressCommand(state *commandState, stdout io.Writer) *cobra.Command {
 }
 
 func peerIngressPortsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "ingress-ports", Short: "inspect peer ingress port allocations"}
+	command := &cobra.Command{Use: "ingress-ports", Short: "show peer ingress port allocations (NetBird Cloud)"}
 	command.AddCommand(&cobra.Command{Use: "list <peer-id>", Args: cobra.ExactArgs(1), Short: "list port allocations", RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := managementClient(state)
 		if err != nil {

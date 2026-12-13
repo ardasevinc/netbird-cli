@@ -19,8 +19,28 @@ func applyCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	var ackAll bool
 	command := &cobra.Command{
 		Use:   "apply <stage-id>@<revision>",
-		Short: "dispatch one exact staged mutation revision",
-		Args:  cobra.ExactArgs(1),
+		Short: "send one planned change to NetBird and confirm it",
+		Long: `Apply one plan made with "nb stage create".
+
+Before sending anything, nb reads the resource again. If it no longer matches
+the state recorded in the plan, nothing is sent and apply exits 6; make a new
+plan. After sending, nb reads the resource back and checks it against the
+plan's intended_after.
+
+Plans that can change access carry blocking findings. Acknowledge each one
+with --ack <code>, or all of them with --ack-all-blocking, after reviewing
+"nb stage show".
+
+Exit codes:
+  0  applied and confirmed, or already in the intended state
+  3  not sent: config, token or read failure before the change
+  4  sent and rejected by NetBird; nothing changed
+  5  sent, but the result could not be confirmed; read the resource before retrying
+  6  not sent: the live state changed since planning, or a safety check refused
+  7  applied, but a one-time secret or the local receipt could not be delivered`,
+		Example: `  nb stage show 3f2a...@1
+  nb apply 3f2a...@1 --ack impact.policy_create`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			stageID, revision, err := parseRevision(args[0])
 			if err != nil {
@@ -37,8 +57,8 @@ func applyCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if profile.ReadOnly {
 				return fail(int(exit.SafetyConflict), fmt.Errorf("profile %q is read-only; apply is disabled", state.profileName))
 			}
-			if profile.ServerIdentity == "" || profile.AccountID == "" {
-				return fail(int(exit.SafetyConflict), fmt.Errorf("apply requires profile server_identity and account_id"))
+			if reason := profile.CanApply(); reason != "" {
+				return fail(int(exit.SafetyConflict), fmt.Errorf("profile %q cannot apply plans: %s", state.profileName, reason))
 			}
 			token, err := config.ResolveCredential(profile.CredentialRef)
 			if err != nil {
@@ -68,24 +88,39 @@ func applyCommand(state *commandState, stdout io.Writer) *cobra.Command {
 				SecretResolver:   config.ResolveCredential,
 			})
 			if err != nil {
-				return fail(applyExit(result.State), err)
+				details := map[string]any{"stage_id": stageID, "revision": revision}
+				if result.State != "" {
+					details["state"] = result.State
+					details["attempt_id"] = result.AttemptID
+					details["dispatched"] = result.State != mutation.NotDispatched
+				}
+				if result.ResourceID != "" {
+					details["resource_id"] = result.ResourceID
+				}
+				return failWithDetails(applyExit(result.State), err, details)
 			}
 			if state.json {
 				data := map[string]any{"stage_id": result.StageID, "revision": result.Revision, "attempt_id": result.AttemptID, "state": result.State, "reason": result.Reason}
+				if result.ResourceID != "" {
+					data["resource_id"] = result.ResourceID
+				}
 				if result.OneTimeSecret != "" {
 					data["one_time_secret"] = result.OneTimeSecret
 				}
 				return writeJSON(stdout, map[string]any{"schema": "nb/v1/apply-result", "ok": true, "operation": "apply", "data": data})
 			}
-			_, err = fmt.Fprintf(stdout, "apply %s@%d\nstate: %s\nattempt: %s\nreason: %s\n", result.StageID, result.Revision, result.State, result.AttemptID, result.Reason)
+			_, err = fmt.Fprintf(stdout, "applied %s@%d\nstate: %s\nreason: %s\n", result.StageID, result.Revision, result.State, result.Reason)
+			if err == nil && result.ResourceID != "" {
+				_, err = fmt.Fprintf(stdout, "resource: %s\n", result.ResourceID)
+			}
 			if err == nil && result.OneTimeSecret != "" {
-				_, err = fmt.Fprintf(stdout, "one_time_secret: %s\n", result.OneTimeSecret)
+				_, err = fmt.Fprintf(stdout, "one_time_secret: %s\n(shown once; store it now)\n", result.OneTimeSecret)
 			}
 			return err
 		},
 	}
-	command.Flags().StringArrayVar(&acknowledgements, "ack", nil, "acknowledge one exact blocking finding code")
-	command.Flags().BoolVar(&ackAll, "ack-all-blocking", false, "acknowledge all blocking findings on this exact stage revision")
+	command.Flags().StringArrayVar(&acknowledgements, "ack", nil, "acknowledge one blocking finding by code (repeatable)")
+	command.Flags().BoolVar(&ackAll, "ack-all-blocking", false, "acknowledge every blocking finding on this plan")
 	return command
 }
 

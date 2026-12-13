@@ -15,7 +15,9 @@
         "revision": {"type": "integer", "minimum": 1},
         "attempt_id": {"type": "string"},
         "state": {"enum": ["already_satisfied", "confirmed_success"]},
-        "reason": {"type": "string"}
+        "reason": {"type": "string"},
+        "resource_id": {"type": "string", "description": "id of the resource a create made"},
+        "one_time_secret": {"type": "string", "description": "a created setup key, token or invite secret; returned once and never stored"}
       },
       "additionalProperties": false
     }

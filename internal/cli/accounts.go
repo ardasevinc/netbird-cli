@@ -8,7 +8,7 @@ import (
 )
 
 func accountsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "accounts", Short: "inspect NetBird accounts"}
+	command := &cobra.Command{Use: "accounts", Short: "show accounts"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
 		Short: "list visible accounts",

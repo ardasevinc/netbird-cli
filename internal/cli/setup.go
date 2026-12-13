@@ -25,7 +25,7 @@ type bootstrapInput struct {
 }
 
 func setupCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "setup", Short: "bootstrap an uninitialized NetBird instance"}
+	command := &cobra.Command{Use: "setup", Short: "create the first admin on a new self-hosted server"}
 	command.AddCommand(setupBootstrapCommand(state, stdout))
 	return command
 }
@@ -90,7 +90,7 @@ func setupBootstrapCommand(state *commandState, stdout io.Writer) *cobra.Command
 				return err
 			}
 			if token, ok := data["personal_access_token"].(string); ok {
-				_, err = fmt.Fprintf(stdout, "personal_access_token=%s (save it now; it will not be shown again)\n", token)
+				_, err = fmt.Fprintf(stdout, "personal_access_token=%s (save it now; it will not be shown again)\nnext: store the token in a file or variable, then run\n  nb profile add default --url %s --token-ref env:NETBIRD_TOKEN\n", token, client.ServerIdentity())
 			}
 			return err
 		},

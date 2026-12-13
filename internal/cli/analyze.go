@@ -9,7 +9,7 @@ import (
 )
 
 func analyzeCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "analyze", Short: "explain management-plane topology and configured access"}
+	command := &cobra.Command{Use: "analyze", Short: "explain who can reach what"}
 	command.AddCommand(&cobra.Command{
 		Use:   "reachability <peer-id>",
 		Short: "deprecated: show the legacy network-map and policy-evidence projection",
@@ -45,7 +45,7 @@ func analyzeCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	})
 	command.AddCommand(&cobra.Command{
 		Use:   "access <peer-id>",
-		Short: "separate network-map adjacency from configured directional policy flows",
+		Short: "show which peers a peer can reach and be reached by, per policy",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := managementClient(state)

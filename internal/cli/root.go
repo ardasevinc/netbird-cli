@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -41,25 +42,22 @@ func Execute(ctx context.Context, args []string, stdout, stderr io.Writer, info 
 	root := newRoot(state, commandStdout, stderr, info)
 	root.SetArgs(args)
 	if err := root.ExecuteContext(ctx); err != nil {
+		code := int(exit.InvalidInput)
+		if coded, ok := err.(interface{ ExitCode() int }); ok {
+			code = coded.ExitCode()
+		}
 		if state.jsonl {
-			_ = writeJSONLFailure(stdout, "cli", err)
+			_ = writeJSONLFailure(stdout, "cli", code, err)
 		} else if state.json {
 			_ = writeJSON(stdout, map[string]any{
 				"schema":    "nb/v1/error",
 				"ok":        false,
 				"operation": "cli",
-				"error": map[string]any{
-					"code":    "invalid_input",
-					"class":   "input",
-					"message": err.Error(),
-				},
+				"error":     errorObject(code, err),
 			})
 		}
 		_, _ = fmt.Fprintln(stderr, err)
-		if coded, ok := err.(interface{ ExitCode() int }); ok {
-			return coded.ExitCode()
-		}
-		return int(exit.InvalidInput)
+		return code
 	}
 	if state.jsonl {
 		if err := writeJSONL(stdout, streamOutput.Bytes()); err != nil {
@@ -90,16 +88,32 @@ func wantsJSONL(args []string) bool {
 
 func newRoot(state *commandState, stdout, stderr io.Writer, info version.Info) *cobra.Command {
 	root := &cobra.Command{
-		Use:           "nb",
-		Short:         "an agent-first NetBird management CLI",
+		Use:   "nb",
+		Short: "manage a NetBird network from the command line, built for agents",
+		Long: `nb manages a NetBird network through its management API: peers, groups,
+policies, routes, networks, DNS, users and setup keys.
+
+Reads are direct. Changes are planned first: "nb stage create" records the
+change together with the current state, and "nb apply" sends it only if that
+state has not changed since, then reads the result back to confirm it.
+
+Add --json to any command for one JSON document, or --jsonl for one line per
+item. Run "nb skills get core" for the guide written for agents.`,
+		Example: `  nb profile add default --url https://netbird.example.com --token-ref env:NETBIRD_TOKEN
+  nb peers list
+  nb analyze access <peer-id>
+  nb stage create --from-json < plan.json
+  nb apply <stage-id>@1`,
+		Version:       info.Version,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
+	root.SetVersionTemplate(info.String() + "\n")
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	state.logWriter = stderr
-	root.PersistentFlags().BoolVar(&state.json, "json", state.json, "emit one machine-readable JSON document")
-	root.PersistentFlags().BoolVar(&state.jsonl, "jsonl", state.jsonl, "emit a bounded machine-readable JSONL stream")
+	root.PersistentFlags().BoolVar(&state.json, "json", state.json, "print one JSON document (for scripts and agents)")
+	root.PersistentFlags().BoolVar(&state.jsonl, "jsonl", state.jsonl, "print one JSON line per item, ending with a complete or error line")
 	if state.timeout == 0 {
 		timeout, _, err := config.TimeoutFromEnvironment()
 		if err != nil {
@@ -158,11 +172,11 @@ func newRoot(state *commandState, stdout, stderr io.Writer, info version.Info) *
 		statePath = config.DefaultStatePath()
 	}
 	state.statePath = statePath
-	root.PersistentFlags().StringVar(&state.configPath, "config", configPath, "path to the TOML configuration")
+	root.PersistentFlags().StringVar(&state.configPath, "config", configPath, "profile file")
 	root.PersistentFlags().StringVar(&state.profileName, "profile", profileName, "named profile to use")
-	root.PersistentFlags().StringVar(&state.statePath, "state", statePath, "path to the local mutation ledger")
-	root.PersistentFlags().DurationVar(&state.timeout, "timeout", state.timeout, "maximum time to wait for one server request")
-	root.PersistentFlags().StringVar(&state.logLevel, "log-level", state.logLevel, "diagnostic level written to stderr")
+	root.PersistentFlags().StringVar(&state.statePath, "state", statePath, "where plans and apply receipts are stored")
+	root.PersistentFlags().DurationVar(&state.timeout, "timeout", state.timeout, "time limit for each server request (1s to 5m)")
+	root.PersistentFlags().StringVar(&state.logLevel, "log-level", state.logLevel, "stderr diagnostics: error, warn, info or debug (debug logs each request, never tokens or bodies)")
 	root.AddCommand(versionCommand(state, stdout, info))
 	root.AddCommand(schemaCommand(state, stdout))
 	root.AddCommand(skillsCommand(state, stdout))
@@ -207,7 +221,7 @@ func versionCommand(state *commandState, stdout io.Writer, info version.Info) *c
 }
 
 func schemaCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "schema", Short: "inspect versioned machine schemas"}
+	command := &cobra.Command{Use: "schema", Short: "print the JSON schemas of nb output"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
 		Short: "list available schemas",
@@ -250,7 +264,7 @@ func schemaCommand(state *commandState, stdout io.Writer) *cobra.Command {
 }
 
 func skillsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "skills", Short: "inspect runtime agent skills"}
+	command := &cobra.Command{Use: "skills", Short: "print the guides for agents that ship inside nb"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
 		Short: "list available skills",
@@ -292,7 +306,7 @@ func skillsCommand(state *commandState, stdout io.Writer) *cobra.Command {
 func coverageCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	return &cobra.Command{
 		Use:   "coverage",
-		Short: "show the declared management API coverage manifest",
+		Short: "list every API operation nb knows and how well it is tested",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			manifest, err := catalog.CoverageManifest()
 			if err != nil {
@@ -332,6 +346,9 @@ func writeJSONL(w io.Writer, document []byte) error {
 	}
 
 	items, completeness := streamItems(value)
+	if items == nil {
+		items = []any{}
+	}
 	encoder := json.NewEncoder(w)
 	encoder.SetEscapeHTML(false)
 	for _, item := range items {
@@ -350,17 +367,38 @@ func writeJSONL(w io.Writer, document []byte) error {
 	})
 }
 
-func writeJSONLFailure(w io.Writer, operation string, err error) error {
+func writeJSONLFailure(w io.Writer, operation string, code int, err error) error {
 	return writeJSON(w, map[string]any{
 		"schema":    streamSchema,
 		"type":      "error",
 		"operation": operation,
-		"error": map[string]any{
-			"code":    "invalid_input",
-			"class":   "input",
-			"message": err.Error(),
-		},
+		"error":     errorObject(code, err),
 	})
+}
+
+// errorCodes maps each exit code to the stable error code and class in JSON
+// output, so a caller reading either one learns the same thing.
+var errorCodes = map[int][2]string{
+	int(exit.Internal):        {"internal", "internal"},
+	int(exit.InvalidInput):    {"invalid_input", "input"},
+	int(exit.PreDispatch):     {"not_dispatched", "precondition"},
+	int(exit.Rejected):        {"rejected", "remote"},
+	int(exit.Uncertain):       {"uncertain", "outcome"},
+	int(exit.SafetyConflict):  {"safety_conflict", "conflict"},
+	int(exit.ReceiptDelivery): {"receipt_failed", "outcome"},
+}
+
+func errorObject(code int, err error) map[string]any {
+	pair, ok := errorCodes[code]
+	if !ok {
+		pair = errorCodes[int(exit.Internal)]
+	}
+	object := map[string]any{"code": pair[0], "class": pair[1], "message": err.Error()}
+	var detailed interface{ Details() map[string]any }
+	if errors.As(err, &detailed) && detailed.Details() != nil {
+		object["details"] = detailed.Details()
+	}
+	return object
 }
 
 func streamItems(value any) ([]any, any) {
@@ -377,13 +415,48 @@ func streamItems(value any) ([]any, any) {
 			return collection, completeness
 		}
 	}
+	// Other list results keep their items under a single named array, such
+	// as nameserver_groups or setup_keys. Stream that array's items.
+	var only []any
+	arrays := 0
+	for key, field := range object {
+		if key == "completeness" {
+			continue
+		}
+		if collection, ok := field.([]any); ok {
+			arrays++
+			only = collection
+		}
+	}
+	if arrays == 1 && isListResult(object) {
+		return only, completeness
+	}
 	return []any{value}, completeness
 }
 
-type commandFailure struct {
-	code int
-	err  error
+// isListResult reports whether a result object is a list: one array plus
+// only scalar context fields such as completeness or a parent id.
+func isListResult(object map[string]any) bool {
+	for key, field := range object {
+		if key == "completeness" {
+			continue
+		}
+		switch field.(type) {
+		case []any, string, nil:
+		default:
+			return false
+		}
+	}
+	return true
 }
+
+type commandFailure struct {
+	code    int
+	err     error
+	details map[string]any
+}
+
+func (e commandFailure) Details() map[string]any { return e.details }
 
 func (e commandFailure) Error() string { return e.err.Error() }
 
@@ -393,4 +466,8 @@ func (e commandFailure) ExitCode() int { return e.code }
 
 func fail(code int, err error) error {
 	return commandFailure{code: code, err: err}
+}
+
+func failWithDetails(code int, err error, details map[string]any) error {
+	return commandFailure{code: code, err: err, details: details}
 }

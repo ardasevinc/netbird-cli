@@ -11,13 +11,13 @@ import (
 )
 
 func peersCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "peers", Short: "inspect NetBird peers"}
+	command := &cobra.Command{Use: "peers", Short: "show peers"}
 	command.AddCommand(accessiblePeersCommand(state, stdout))
 	command.AddCommand(networkMapPeersCommand(state, stdout))
 	var name, ip string
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
-		Short: "list peers with bounded completeness semantics",
+		Short: "list peers",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := managementClient(state)
 			if err != nil {

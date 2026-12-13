@@ -8,7 +8,7 @@ import (
 )
 
 func locationsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "locations", Short: "inspect NetBird geo locations"}
+	command := &cobra.Command{Use: "locations", Short: "list countries and cities for posture checks"}
 	command.AddCommand(&cobra.Command{Use: "countries", Short: "list country codes", RunE: func(cmd *cobra.Command, _ []string) error {
 		client, err := managementClient(state)
 		if err != nil {

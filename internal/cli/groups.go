@@ -12,10 +12,10 @@ import (
 )
 
 func groupsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "groups", Short: "inspect NetBird groups"}
+	command := &cobra.Command{Use: "groups", Short: "show groups"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
-		Short: "list all groups with complete retrieval semantics",
+		Short: "list groups",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			file, err := config.Load(state.configPath)
 			if err != nil {

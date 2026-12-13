@@ -8,7 +8,7 @@ import (
 )
 
 func dnsZoneRecordsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "records", Short: "inspect DNS zone records"}
+	command := &cobra.Command{Use: "records", Short: "show records in a zone"}
 	command.AddCommand(&cobra.Command{Use: "list <zone-id>", Args: cobra.ExactArgs(1), Short: "list records", RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := managementClient(state)
 		if err != nil {

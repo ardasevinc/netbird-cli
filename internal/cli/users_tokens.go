@@ -8,7 +8,7 @@ import (
 )
 
 func userTokensCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "tokens", Short: "inspect user token metadata without token values"}
+	command := &cobra.Command{Use: "tokens", Short: "show personal access tokens (never the token itself)"}
 	command.AddCommand(&cobra.Command{Use: "list <user-id>", Args: cobra.ExactArgs(1), Short: "list token metadata", RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := managementClient(state)
 		if err != nil {

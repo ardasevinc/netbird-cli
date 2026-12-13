@@ -8,10 +8,10 @@ import (
 )
 
 func policiesCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "policies", Short: "inspect NetBird access policies"}
+	command := &cobra.Command{Use: "policies", Short: "show access policies"}
 	command.AddCommand(&cobra.Command{
 		Use:   "list",
-		Short: "list policies with bounded completeness semantics",
+		Short: "list policies",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := managementClient(state)
 			if err != nil {

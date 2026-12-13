@@ -8,7 +8,7 @@ import (
 )
 
 func usersCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "users", Short: "inspect NetBird users and invites"}
+	command := &cobra.Command{Use: "users", Short: "show users and invites"}
 	var serviceUser string
 	list := &cobra.Command{
 		Use:   "list",

@@ -8,8 +8,8 @@ import (
 )
 
 func dnsCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "dns", Short: "inspect NetBird DNS configuration"}
-	nameservers := &cobra.Command{Use: "nameservers", Short: "inspect nameserver groups"}
+	command := &cobra.Command{Use: "dns", Short: "show DNS zones, records, nameservers and settings"}
+	nameservers := &cobra.Command{Use: "nameservers", Short: "show nameserver groups"}
 	nameservers.AddCommand(dnsNameserverListCommand(state, stdout), dnsNameserverGetCommand(state, stdout))
 	command.AddCommand(nameservers, &cobra.Command{Use: "settings", Short: "show DNS settings", RunE: func(cmd *cobra.Command, _ []string) error {
 		client, err := managementClient(state)
@@ -73,7 +73,7 @@ func dnsNameserverGetCommand(state *commandState, stdout io.Writer) *cobra.Comma
 }
 
 func dnsZonesCommand(state *commandState, stdout io.Writer) *cobra.Command {
-	command := &cobra.Command{Use: "zones", Short: "inspect DNS zones"}
+	command := &cobra.Command{Use: "zones", Short: "show DNS zones"}
 	command.AddCommand(dnsZoneRecordsCommand(state, stdout))
 	command.AddCommand(&cobra.Command{Use: "list", Short: "list DNS zones", RunE: func(cmd *cobra.Command, _ []string) error {
 		client, err := managementClient(state)

@@ -352,6 +352,58 @@ func (s *Store) Cancel(ctx context.Context, id string, revision int) error {
 	return nil
 }
 
+// StageSummary is one plan in the ledger with the state of its latest
+// apply attempt, if any.
+type StageSummary struct {
+	ID          string    `json:"stage_id"`
+	Revision    int       `json:"revision"`
+	Profile     string    `json:"profile"`
+	Operation   string    `json:"operation"`
+	Cancelled   bool      `json:"cancelled"`
+	CreatedAt   time.Time `json:"created_at"`
+	LastAttempt string    `json:"last_attempt_state,omitempty"`
+}
+
+// List returns the most recent plans first, at most limit of them.
+func (s *Store) List(ctx context.Context, limit int) ([]StageSummary, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT s.id, s.revision, s.profile, s.operation, s.cancelled, s.created_at,
+  COALESCE((SELECT a.state FROM attempts a WHERE a.stage_id = s.id AND a.revision = s.revision ORDER BY a.created_at DESC LIMIT 1), '')
+FROM stages s ORDER BY s.created_at DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list stages: %w", err)
+	}
+	defer rows.Close()
+	summaries := []StageSummary{}
+	for rows.Next() {
+		var summary StageSummary
+		var cancelled int
+		var created string
+		if err := rows.Scan(&summary.ID, &summary.Revision, &summary.Profile, &summary.Operation, &cancelled, &created, &summary.LastAttempt); err != nil {
+			return nil, fmt.Errorf("read stage: %w", err)
+		}
+		summary.Cancelled = cancelled != 0
+		if summary.CreatedAt, err = time.Parse(time.RFC3339Nano, created); err != nil {
+			return nil, fmt.Errorf("decode stage timestamp: %w", err)
+		}
+		summaries = append(summaries, summary)
+	}
+	return summaries, rows.Err()
+}
+
+// LatestAttemptState returns the state of the newest apply attempt for a
+// plan, or "" if it was never applied.
+func (s *Store) LatestAttemptState(ctx context.Context, id string, revision int) (string, error) {
+	var state string
+	err := s.db.QueryRowContext(ctx, `SELECT state FROM attempts WHERE stage_id = ? AND revision = ? ORDER BY created_at DESC LIMIT 1`, id, revision).Scan(&state)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read attempt state: %w", err)
+	}
+	return state, nil
+}
+
 func newID() (string, error) {
 	var raw [16]byte
 	if _, err := rand.Read(raw[:]); err != nil {
