@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/ardasevinc/netbird-cli/internal/config"
+	"github.com/ardasevinc/netbird-cli/internal/ledger"
 	"github.com/ardasevinc/netbird-cli/internal/version"
 )
 
@@ -159,5 +160,38 @@ func TestProfileAddDiscoversAccountAndPinsServer(t *testing.T) {
 	}
 	if code, _, _ := run(t, "", "--config", configPath, "profile", "add", "lab", "--url", server.URL, "--token-ref", "env:NB_REGRESSION_TOKEN"); code != 6 {
 		t.Fatalf("adding an existing profile must refuse, code=%d", code)
+	}
+}
+
+// Retrying apply on a plan that already succeeded used to report drift
+// (exit 6) because the change itself altered the live state.
+func TestApplyAgainAfterSuccessIsANoOp(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.toml")
+	if err := os.WriteFile(configPath, []byte("[profiles.default]\nurl = \"https://netbird.example.test\"\nserver_identity = \"https://netbird.example.test\"\naccount_id = \"a1\"\ncredential_ref = \"env:NB_REGRESSION_TOKEN\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NB_REGRESSION_TOKEN", "token")
+	statePath := filepath.Join(dir, "l.db")
+	store, err := ledger.Open(statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage, err := store.Create(context.Background(), ledger.StageInput{Profile: "default", ServerIdentity: "https://netbird.example.test", AccountID: "a1", Operation: "groups.create", Request: json.RawMessage(`{"name":"web"}`), Before: json.RawMessage(`[]`), IntendedAfter: json.RawMessage(`{"name":"web"}`), Impact: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := store.BeginAttempt(context.Background(), stage.ID, stage.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetAttemptState(context.Background(), attempt.ID, "confirmed_success"); err != nil {
+		t.Fatal(err)
+	}
+	_ = store.Close()
+	// No server answers at this address: a no-op must not contact it.
+	code, stdout, stderr := run(t, "", "--config", configPath, "--state", statePath, "apply", stage.ID+"@1")
+	if code != 0 || !strings.Contains(stdout, "already applied") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
 	}
 }

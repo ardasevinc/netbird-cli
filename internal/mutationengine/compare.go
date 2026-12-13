@@ -295,7 +295,10 @@ func dispatchFailureReason(operation string, err error, secrets []string) string
 // that nothing was sent.
 func driftError(operation string, staged, live []byte) error {
 	where := ""
-	if s, err := comparable(operation, staged); err == nil {
+	var stagedItems, liveItems []json.RawMessage
+	if json.Unmarshal(staged, &stagedItems) == nil && json.Unmarshal(live, &liveItems) == nil {
+		where = fmt.Sprintf(" (the collection changed: %d items when planned, %d now)", len(stagedItems), len(liveItems))
+	} else if s, err := comparable(operation, staged); err == nil {
 		if l, err := comparable(operation, live); err == nil {
 			if diffs, err := mutation.Differences(l, s, 5); err == nil {
 				where = describeDifferences(diffs)

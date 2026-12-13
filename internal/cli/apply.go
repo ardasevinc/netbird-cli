@@ -77,6 +77,16 @@ Exit codes:
 				return fail(int(exit.PreDispatch), err)
 			}
 			defer store.Close()
+			// Running apply again on a plan that already went through is a
+			// no-op, not a conflict: report the earlier result.
+			if last, err := store.LatestAttemptState(cmd.Context(), stageID, revision); err == nil && (last == string(mutation.ConfirmedSuccess) || last == string(mutation.AlreadySatisfied)) {
+				reason := "this plan was already applied (" + last + "); nothing was sent"
+				if state.json {
+					return writeJSON(stdout, map[string]any{"schema": "nb/v1/apply-result", "ok": true, "operation": "apply", "data": map[string]any{"stage_id": stageID, "revision": revision, "state": mutation.AlreadySatisfied, "reason": reason}})
+				}
+				_, err = fmt.Fprintf(stdout, "applied %s@%d\nstate: %s\nreason: %s\n", stageID, revision, mutation.AlreadySatisfied, reason)
+				return err
+			}
 			result, err := mutationengine.Apply(cmd.Context(), store, netbird.NewClient(transportClient), mutationengine.ApplyInput{
 				StageID:          stageID,
 				Revision:         revision,

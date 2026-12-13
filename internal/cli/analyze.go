@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/ardasevinc/netbird-cli/internal/analysis"
 	"github.com/spf13/cobra"
@@ -46,7 +47,13 @@ func analyzeCommand(state *commandState, stdout io.Writer) *cobra.Command {
 	command.AddCommand(&cobra.Command{
 		Use:   "access <peer-id>",
 		Short: "show which peers a peer can reach and be reached by, per policy",
-		Args:  cobra.ExactArgs(1),
+		Long: `For one peer, list every peer in its NetBird network map and the policy
+rules that allow traffic to it (outbound) and from it (inbound), with
+protocol and ports.
+
+This reads configuration only. It does not send traffic, so it shows what
+policies allow, not whether packets get through.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := managementClient(state)
 			if err != nil {
@@ -59,17 +66,50 @@ func analyzeCommand(state *commandState, stdout io.Writer) *cobra.Command {
 			if state.json {
 				return writeJSON(stdout, map[string]any{"schema": "nb/v1/access-analysis-result", "ok": true, "operation": "analyze.access", "data": report})
 			}
-			if _, err := fmt.Fprintf(stdout, "subject: %s\t%s\nnetwork-map peers: %d\n", report.SubjectPeer.ID, report.SubjectPeer.Name, report.Summary.NetworkMapPeerCount); err != nil {
-				return err
-			}
-			for _, relation := range report.Relations {
-				if _, err := fmt.Fprintf(stdout, "%s\t%s\tadjacent=%t\toutbound_flows=%d\tinbound_flows=%d\n", relation.Peer.ID, relation.Peer.Name, relation.NetworkMapAdjacent, len(relation.OutboundFlows), len(relation.InboundFlows)); err != nil {
-					return err
-				}
-			}
-			_, err = fmt.Fprintf(stdout, "map-only peers: %d\nconfigured peers missing from map: %d\nobservations: %d (%s)\n", report.Summary.MapOnlyPeerCount, report.Summary.ConfiguredPeerMissingFromNetworkMapCount, report.Summary.ObservationCount, report.Completeness.Observations.State)
-			return err
+			return writeAccessReport(stdout, report)
 		},
 	})
 	return command
+}
+
+func writeAccessReport(w io.Writer, report analysis.AccessReport) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s (%s): %d peers in its network map\n", report.SubjectPeer.Name, report.SubjectPeer.ID, report.Summary.NetworkMapPeerCount)
+	for _, relation := range report.Relations {
+		fmt.Fprintf(&b, "\n%s (%s)", relation.Peer.Name, relation.Peer.ID)
+		if !relation.NetworkMapAdjacent {
+			b.WriteString(" [allowed by policy but missing from the network map]")
+		}
+		b.WriteString("\n")
+		fmt.Fprintf(&b, "  can reach:      %s\n", describeFlows(relation.OutboundFlows))
+		fmt.Fprintf(&b, "  reachable from: %s\n", describeFlows(relation.InboundFlows))
+	}
+	if report.Summary.MapOnlyPeerCount > 0 {
+		fmt.Fprintf(&b, "\n%d peers are in the network map without a policy nb could attribute: %s\n", report.Summary.MapOnlyPeerCount, strings.Join(report.MapOnlyPeerIDs, ", "))
+	}
+	b.WriteString("\nThis shows configured policy, not observed traffic.\n")
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func describeFlows(flows []analysis.AccessFlow) string {
+	if len(flows) == 0 {
+		return "nothing"
+	}
+	parts := make([]string, 0, len(flows))
+	for _, flow := range flows {
+		ports := append([]string(nil), flow.Ports...)
+		for _, r := range flow.PortRanges {
+			ports = append(ports, fmt.Sprintf("%d-%d", r.Start, r.End))
+		}
+		what := flow.Protocol
+		if len(ports) > 0 {
+			what += "/" + strings.Join(ports, ",")
+		}
+		if flow.Action != "" && flow.Action != "accept" {
+			what = flow.Action + " " + what
+		}
+		parts = append(parts, fmt.Sprintf("%s (policy %q)", what, flow.PolicyName))
+	}
+	return strings.Join(parts, "; ")
 }
