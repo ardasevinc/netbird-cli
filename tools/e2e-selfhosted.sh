@@ -9,11 +9,11 @@ on_error() {
 trap on_error ERR
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-upstream_repo="${NB_E2E_NETBIRD_REPO:-/Users/arda/.agents/repo-ref/netbird}"
-upstream_tag="v0.77.0"
-image="${NB_E2E_NETBIRD_IMAGE:-nb-netbird-cli-e2e:v0.77.0}"
-client_image="${NB_E2E_NETBIRD_CLIENT_IMAGE:-nb-netbird-cli-client-e2e:v0.77.0}"
+netbird_version="${NB_E2E_NETBIRD_VERSION:-0.85.1}"
+image="${NB_E2E_NETBIRD_IMAGE:-netbirdio/netbird-server:$netbird_version}"
+client_image="${NB_E2E_NETBIRD_CLIENT_IMAGE:-netbirdio/netbird:$netbird_version}"
 container="nb-cli-e2e-${RANDOM}-${RANDOM}"
+network="$container-net"
 source_client="${container}-source"
 destination_client="${container}-destination"
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/nb-cli-e2e.XXXXXX")"
@@ -32,6 +32,7 @@ cleanup() {
 	fi
 	docker rm -f "$source_client" "$destination_client" >/dev/null 2>&1
 	docker rm -f "$container" >/dev/null 2>&1
+	docker network rm "$network" >/dev/null 2>&1
 	find "$work_dir" -type f -delete >/dev/null 2>&1
 	find "$work_dir" -depth -type d -empty -delete >/dev/null 2>&1
 }
@@ -40,32 +41,11 @@ trap cleanup EXIT
 command -v docker >/dev/null || { echo "docker is required for self-hosted e2e" >&2; exit 2; }
 command -v curl >/dev/null || { echo "curl is required for self-hosted e2e" >&2; exit 2; }
 command -v jq >/dev/null || { echo "jq is required for self-hosted e2e" >&2; exit 2; }
-test -d "$upstream_repo" || { echo "set NB_E2E_NETBIRD_REPO to a NetBird source checkout" >&2; exit 2; }
-git -C "$upstream_repo" cat-file -e "$upstream_tag^{commit}" || { echo "missing pinned NetBird tag $upstream_tag" >&2; exit 2; }
-
-expected_openapi_sha="3470cede60e3263e715b42c37f0d4534efa5ac54ab81b0e87081ade26e6dbe83"
-if command -v sha256sum >/dev/null; then
-	actual_openapi_sha="$(git -C "$upstream_repo" show "$upstream_tag:shared/management/http/api/openapi.yml" | sha256sum | awk '{print $1}')"
-else
-	actual_openapi_sha="$(git -C "$upstream_repo" show "$upstream_tag:shared/management/http/api/openapi.yml" | shasum -a 256 | awk '{print $1}')"
-fi
-test "$actual_openapi_sha" = "$expected_openapi_sha" || { echo "pinned OpenAPI hash mismatch" >&2; exit 2; }
-
-if [[ -z "${NB_E2E_NETBIRD_IMAGE:-}" || -z "${NB_E2E_NETBIRD_CLIENT_IMAGE:-}" ]]; then
-	upstream_context="$work_dir/netbird"
-	mkdir -p "$upstream_context"
-	git -C "$upstream_repo" archive "$upstream_tag" | tar -xf - -C "$upstream_context"
-fi
-if [[ -z "${NB_E2E_NETBIRD_IMAGE:-}" ]]; then
-	docker build --quiet -f "$upstream_context/combined/Dockerfile.multistage" -t "$image" "$upstream_context" >/dev/null
-fi
-if [[ -z "${NB_E2E_NETBIRD_CLIENT_IMAGE:-}" ]]; then
-	docker build --quiet -f "$upstream_context/e2e/harness/Dockerfile.client" -t "$client_image" "$upstream_context" >/dev/null
-fi
+docker network create "$network" >/dev/null
 
 mkdir -p "$work_dir/data"
 sed "s|__EXPOSED_ADDRESS__|http://127.0.0.1:0|" "$repo_root/tests/e2e/netbird-config.yaml" > "$work_dir/config.yaml"
-docker run -d --name "$container" -p 127.0.0.1::8080 -v "$work_dir:/nb" \
+docker run -d --name "$container" --network "$network" -p 127.0.0.1::8080 -v "$work_dir:/nb" \
 	-e NB_SETUP_PAT_ENABLED=true -e NB_DISABLE_GEOLOCATION=true \
 	"$image" --config /nb/config.yaml >/dev/null
 
@@ -175,11 +155,11 @@ source_setup="$(jq -n --arg gid "$source_group_id" '{name:"nb-e2e-source",type:"
 destination_setup="$(jq -n --arg gid "$destination_group_id" '{name:"nb-e2e-destination",type:"one-off",expires_in:86400,auto_groups:[$gid],usage_limit:1}')"
 source_key="$(curl -fsS -X POST "$base_url/api/setup-keys" -H "Authorization: Bearer $pat" -H 'content-type: application/json' --data "$source_setup" | jq -er '.key')"
 destination_key="$(curl -fsS -X POST "$base_url/api/setup-keys" -H "Authorization: Bearer $pat" -H 'content-type: application/json' --data "$destination_setup" | jq -er '.key')"
-management_url="http://host.docker.internal:$host_port"
-docker run -d --name "$source_client" --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE --device /dev/net/tun \
+management_url="http://$container:8080"
+docker run -d --name "$source_client" --network "$network" --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE --device /dev/net/tun \
 	-e NB_SETUP_KEY="$source_key" -e NB_MANAGEMENT_URL="$management_url" -e NB_HOSTNAME=nb-e2e-source \
 	"$client_image" >/dev/null
-docker run -d --name "$destination_client" --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE --device /dev/net/tun \
+docker run -d --name "$destination_client" --network "$network" --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE --device /dev/net/tun \
 	-e NB_SETUP_KEY="$destination_key" -e NB_MANAGEMENT_URL="$management_url" -e NB_HOSTNAME=nb-e2e-destination \
 	"$client_image" >/dev/null
 
@@ -332,4 +312,26 @@ posture_delete_apply="$(nb --json apply "$posture_delete_id@$posture_delete_revi
 test "$(jq -r '.data.state' <<<"$posture_delete_apply")" = "confirmed_success"
 test -z "$(curl -fsS -H "Authorization: Bearer $pat" "$base_url/api/posture-checks" | jq -r '.[] | select(.name == "nb-e2e-posture") | .id')"
 
-printf 'self-hosted e2e passed: pinned %s, symmetric map adjacency, asymmetric configured flows, staged mutations, read-back confirmed\n' "$upstream_tag"
+# Short plans: before and intended_after left out. Each case below was
+# applied by NetBird but reported as unconfirmed before nb 1.3.0, or failed
+# outright (routes.create).
+short_apply() {
+	local plan="$1" ref out
+	ref="$(printf '%s' "$plan" | nb --json stage create --from-json | jq -er '"\(.data.stage_id)@\(.data.revision)"')"
+	out="$(nb --json apply "$ref" --ack-all-blocking)"
+	test "$(jq -r '.data.state' <<<"$out")" = "confirmed_success"
+	jq -r '.data.resource_id // empty' <<<"$out"
+}
+short_policy="$(short_apply "$(jq -nc --arg s "$source_group_id" --arg d "$destination_group_id" '{operation:"policies.create",request:{name:"nb-e2e-short",enabled:true,rules:[{name:"pg",enabled:true,action:"accept",protocol:"tcp",bidirectional:false,sources:[$s],destinations:[$d],ports:["5432"],port_ranges:[]}]}}')")"
+short_apply "{\"operation\":\"policies.delete\",\"request\":{\"id\":\"$short_policy\"}}" >/dev/null
+short_route="$(short_apply "$(jq -nc --arg g "$source_group_id" --arg a "$all_group_id" '{operation:"routes.create",request:{description:"nb-e2e",network_id:"nb-e2e",network:"10.77.0.0/24",peer_groups:[$g],groups:[$a],enabled:true,masquerade:true,metric:9999,keep_route:false}}')")"
+short_apply "{\"operation\":\"routes.delete\",\"request\":{\"id\":\"$short_route\"}}" >/dev/null
+short_zone="$(short_apply "$(jq -nc --arg g "$all_group_id" '{operation:"dns.zones.create",request:{name:"nb-e2e-short",domain:"short.nb-e2e.internal",enabled:true,enable_search_domain:false,distribution_groups:[$g]}}')")"
+short_apply "{\"operation\":\"dns.records.create\",\"request\":{\"zone_id\":\"$short_zone\",\"name\":\"db.short.nb-e2e.internal\",\"type\":\"A\",\"content\":\"192.0.2.20\",\"ttl\":300}}" >/dev/null
+short_apply "{\"operation\":\"dns.zones.delete\",\"request\":{\"id\":\"$short_zone\"}}" >/dev/null
+short_apply "$(jq -nc --arg id "$source_peer_id" '{operation:"peers.update",request:{id:$id,name:"nb-e2e-source-renamed",ssh_enabled:false,login_expiration_enabled:false,inactivity_expiration_enabled:false}}')" >/dev/null
+short_key="$(short_apply "$(jq -nc --arg g "$source_group_id" '{operation:"setup_keys.create",request:{name:"nb-e2e-short",type:"reusable",expires_in:86400,auto_groups:[$g],usage_limit:0}}')")"
+short_apply "$(jq -nc --arg id "$short_key" --arg g "$source_group_id" '{operation:"setup_keys.update",request:{id:$id,revoked:true,auto_groups:[$g]}}')" >/dev/null
+short_apply "{\"operation\":\"setup_keys.delete\",\"request\":{\"id\":\"$short_key\"}}" >/dev/null
+
+printf 'self-hosted e2e passed: NetBird %s, symmetric map adjacency, asymmetric configured flows, staged mutations, read-back confirmed\n' "$netbird_version"
