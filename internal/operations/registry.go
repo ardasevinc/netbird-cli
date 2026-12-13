@@ -212,7 +212,7 @@ var definitions = map[string]Definition{
 func Lookup(name string) (Definition, error) {
 	definition, ok := definitions[name]
 	if !ok {
-		return Definition{}, fmt.Errorf("operation %q is not admitted in the coverage registry", name)
+		return Definition{}, fmt.Errorf("unknown operation %q", name)
 	}
 	return definition, nil
 }

@@ -241,6 +241,7 @@ type Result struct {
 	AttemptID     string                 `json:"attempt_id,omitempty"`
 	State         mutation.DispatchState `json:"state"`
 	Reason        string                 `json:"reason,omitempty"`
+	ResourceID    string                 `json:"resource_id,omitempty"`
 	OneTimeSecret string                 `json:"-"`
 }
 
@@ -263,7 +264,7 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 	}
 	result := Result{StageID: stage.ID, Revision: stage.Revision}
 	if stage.Cancelled {
-		return result, &ApplyError{Result: result, Err: errors.New("stage revision is cancelled")}
+		return result, &ApplyError{Result: result, Err: errors.New("this plan was cancelled; make a new one")}
 	}
 	definition, err := operations.Lookup(stage.Operation)
 	if err != nil {
@@ -338,26 +339,26 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 	}
 	preimage := mutation.PreimageMatches
 	if stage.Operation == "azure_idp.sync" || stage.Operation == "google_idp.sync" {
-		equal, err := mutation.Equivalent(stage.Before, liveBefore)
+		equal, err := equivalentFor(stage.Operation, stage.Before, liveBefore)
 		if err != nil {
 			return result, &ApplyError{Result: result, Err: fmt.Errorf("classify %s preimage: %w", stage.Operation, err)}
 		}
 		if !equal {
-			return result, &ApplyError{Result: result, Err: fmt.Errorf("staged %s preimage drifted; create a new revision", stage.Operation)}
+			return result, &ApplyError{Result: result, Err: driftError(stage.Operation, stage.Before, liveBefore)}
 		}
 		preimage = mutation.PreimageMatches
 	} else if isCreateOperation(stage.Operation) {
-		equal, err := mutation.EquivalentUnorderedCollection(stage.Before, liveBefore)
+		equal, err := equivalentCollectionFor(stage.Operation, stage.Before, liveBefore)
 		if err != nil {
 			return result, &ApplyError{Result: result, Err: fmt.Errorf("classify %s collection preimage: %w", stage.Operation, err)}
 		}
 		if !equal {
-			return result, &ApplyError{Result: result, Err: fmt.Errorf("staged %s preimage drifted; create a new revision", stage.Operation)}
+			return result, &ApplyError{Result: result, Err: driftError(stage.Operation, stage.Before, liveBefore)}
 		}
 		if stage.Operation == "peers.temporary_access.create" || stage.Operation == "peers.jobs.create" {
 			preimage = mutation.PreimageMatches
 		} else {
-			already, err := collectionContainsIntent(liveBefore, stage.IntendedAfter)
+			already, err := collectionContainsIntentFor(stage.Operation, liveBefore, stage.IntendedAfter)
 			if err != nil {
 				return result, &ApplyError{Result: result, Err: fmt.Errorf("check %s existing state: %w", stage.Operation, err)}
 			}
@@ -366,12 +367,12 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 			}
 		}
 	} else {
-		preimage, err = mutation.ClassifyPreimage(stage.Before, liveBefore, stage.IntendedAfter)
+		preimage, err = classifyPreimageFor(stage.Operation, stage.Request, stage.Before, liveBefore, stage.IntendedAfter)
 		if err != nil {
 			return result, &ApplyError{Result: result, Err: fmt.Errorf("classify %s preimage: %w", stage.Operation, err)}
 		}
 		if preimage == mutation.PreimageDrifted {
-			return result, &ApplyError{Result: result, Err: fmt.Errorf("staged %s preimage drifted; create a new revision", stage.Operation)}
+			return result, &ApplyError{Result: result, Err: driftError(stage.Operation, stage.Before, liveBefore)}
 		}
 	}
 	impact, err := mutationImpact(stage.Operation, liveBefore, stage.IntendedAfter)
@@ -385,7 +386,7 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 		}
 		equal, err := mutation.Equivalent(stage.Impact, liveImpact)
 		if err != nil || !equal {
-			return result, &ApplyError{Result: result, Err: errors.New("staged mutation impact changed; create a new revision")}
+			return result, &ApplyError{Result: result, Err: fmt.Errorf("%s not sent: its impact changed since planning; make a new plan with nb stage create", stage.Operation)}
 		}
 	}
 	attempt, err := store.BeginAttempt(ctx, stage.ID, stage.Revision)
@@ -403,7 +404,7 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 	dispatchResult, err := dispatch(ctx, remote, stage.Operation, request, dispatchRequest)
 	if err != nil {
 		state := classifyDispatchError(err)
-		return finish(ctx, store, result, state, stage.Operation+" did not produce a confirmed success")
+		return finish(ctx, store, result, state, dispatchFailureReason(stage.Operation, err, resolvedSecrets(stage.Request, dispatchRequest)))
 	}
 	if stage.Operation == "azure_idp.sync" || stage.Operation == "google_idp.sync" {
 		var response struct {
@@ -527,12 +528,13 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 		if err != nil {
 			return finish(ctx, store, result, mutation.Unknown, "created resource could not be found in read-back")
 		}
-		matches, err := objectContains(actual, stage.IntendedAfter)
+		diffs, err := readBackDifferences(stage.Operation, actual, stage.IntendedAfter)
 		if err != nil {
 			return finish(ctx, store, result, mutation.Unknown, "created resource response could not be compared with intent")
 		}
-		if !matches {
-			return finish(ctx, store, result, mutation.Partial, "created resource differs from intended state after create")
+		result.ResourceID = createdID
+		if len(diffs) != 0 {
+			return finish(ctx, store, result, mutation.Partial, "NetBird created "+createdID+", but it does not match intended_after"+describeDifferences(diffs)+"; do not retry the create, inspect the resource first")
 		}
 		if stage.Operation == "users.tokens.create" || stage.Operation == "setup_keys.create" || stage.Operation == "users.invites.create" || stage.Operation == "reverse_proxy_tokens.create" {
 			secret, err := responseSecret(dispatchResult)
@@ -617,12 +619,12 @@ func Apply(ctx context.Context, store Ledger, remote Remote, input ApplyInput) (
 	if err != nil {
 		return finish(ctx, store, result, mutation.Unknown, "update may have applied, but read-back was inconclusive")
 	}
-	equal, err := equivalentPostcondition(stage.Operation, liveAfter, stage.IntendedAfter)
+	diffs, err := readBackDifferences(stage.Operation, liveAfter, stage.IntendedAfter)
 	if err != nil {
 		return finish(ctx, store, result, mutation.Unknown, "update response could not be compared with intended state")
 	}
-	if !equal {
-		return finish(ctx, store, result, mutation.Partial, "remote state differs from intended state after update")
+	if len(diffs) != 0 {
+		return finish(ctx, store, result, mutation.Partial, "NetBird accepted the update, but the resource does not match intended_after"+describeDifferences(diffs)+"; read it before retrying")
 	}
 	if stage.Operation == "users.invites.regenerate" {
 		secret, err := responseSecret(dispatchResult)
@@ -1310,7 +1312,9 @@ func dispatch(ctx context.Context, remote Remote, operation string, target reque
 	case "routes.delete":
 		return remote.DeleteRoute(ctx, target.ID)
 	case "routes.create":
-		body, err := stripTargetFields(request)
+		// network_id is a route's own field (its network identifier), not a
+		// path parameter, so only the id is removed here.
+		body, err := stripFields(request, "id")
 		if err != nil {
 			return nil, fmt.Errorf("prepare %s request: %w", operation, err)
 		}
@@ -1573,33 +1577,18 @@ func objectContains(actual, expected json.RawMessage) (bool, error) {
 }
 
 func equivalentPostcondition(operation string, actual, intended json.RawMessage) (bool, error) {
-	if operation != "setup_keys.update" {
-		return mutation.Equivalent(actual, intended)
-	}
-	return equivalentSetupKeyUpdate(actual, intended)
+	return containsFor(operation, actual, intended)
 }
 
-func equivalentSetupKeyUpdate(actual, intended json.RawMessage) (bool, error) {
-	var actualObject, intendedObject map[string]any
-	if err := json.Unmarshal(actual, &actualObject); err != nil {
-		return false, err
+func stripFields(request json.RawMessage, fields ...string) (json.RawMessage, error) {
+	var object map[string]any
+	if err := json.Unmarshal(request, &object); err != nil {
+		return nil, err
 	}
-	if err := json.Unmarshal(intended, &intendedObject); err != nil {
-		return false, err
+	for _, field := range fields {
+		delete(object, field)
 	}
-	// updated_at is server-owned and changes as a side effect of a successful
-	// setup-key update. Every other field remains part of the confirmation.
-	delete(actualObject, "updated_at")
-	delete(intendedObject, "updated_at")
-	actualJSON, err := json.Marshal(actualObject)
-	if err != nil {
-		return false, err
-	}
-	intendedJSON, err := json.Marshal(intendedObject)
-	if err != nil {
-		return false, err
-	}
-	return mutation.Equivalent(actualJSON, intendedJSON)
+	return json.Marshal(object)
 }
 
 func stripTargetFields(request json.RawMessage) (json.RawMessage, error) {

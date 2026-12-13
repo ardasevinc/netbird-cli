@@ -115,6 +115,7 @@ type fakeRemote struct {
 	routerAfter            json.RawMessage
 	routerCollection       json.RawMessage
 	updateErr              error
+	lastBody               json.RawMessage
 	updates                int
 	notification           notificationChannelState
 	azureIDP               azureIDPState
@@ -1035,8 +1036,9 @@ func (f *fakeRemote) ListRoutesRaw(_ context.Context) (json.RawMessage, error) {
 	return append(json.RawMessage(nil), f.routeCollection...), nil
 }
 
-func (f *fakeRemote) CreateRoute(_ context.Context, _ json.RawMessage) (json.RawMessage, error) {
+func (f *fakeRemote) CreateRoute(_ context.Context, body json.RawMessage) (json.RawMessage, error) {
 	f.updates++
+	f.lastBody = append(json.RawMessage(nil), body...)
 	if f.updateErr != nil {
 		return nil, f.updateErr
 	}
@@ -3370,7 +3372,7 @@ func TestApplySetupKeyUpdateIgnoresServerOwnedUpdatedAt(t *testing.T) {
 }
 
 func TestEquivalentSetupKeyUpdateStillRequiresOperatorFieldEquality(t *testing.T) {
-	equal, err := equivalentSetupKeyUpdate(
+	equal, err := equivalentPostcondition("setup_keys.update",
 		json.RawMessage(`{"id":"key-1","revoked":false,"updated_at":"new"}`),
 		json.RawMessage(`{"id":"key-1","revoked":true,"updated_at":"old"}`),
 	)

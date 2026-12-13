@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 )
 
 type Severity string
@@ -77,7 +78,7 @@ func ValidateAcknowledgements(findings []Finding, acknowledgements []string, ack
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("blocking findings require acknowledgement: %v", missing)
+		return fmt.Errorf("not sent: blocking findings need acknowledgement; review them with nb stage show, then pass --ack %s (or --ack-all-blocking)", strings.Join(missing, " --ack "))
 	}
 	return nil
 }
