@@ -72,12 +72,12 @@ brews:
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Formula
     homepage: https://github.com/ardasevinc/netbird-cli
-    description: "An agent-first NetBird management CLI"
+    description: "Manage a NetBird network from the command line, with planned and verified changes"
     license: Apache-2.0
     install: |
       bin.install "nb"
     test: |
-      system "#{bin}/nb", "version"
+      assert_match version.to_s, shell_output("#{bin}/nb --version")
     ids:
       - default
 
